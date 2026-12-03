@@ -10,6 +10,31 @@
     <a href="{{ url_for('weather') }}" class="btn btn-primary">Explore the Data →</a>
 </section>
 
+<!-- City selection: US03 and US04 -->
+<section class="page-header">
+    <h2>Choose Your Location</h2>
+    <p>Select a governorate, then choose a city to consult its weather.</p>
+</section>
+
+<section class="filters">
+    <label for="governorate">
+        Governorate
+        <select id="governorate" name="governorate">
+            <option value="">Select a governorate</option>
+            {% for governorate in governorates %}
+                <option value="{{ governorate }}">{{ governorate }}</option>
+            {% endfor %}
+        </select>
+    </label>
+
+    <label for="city">
+        City
+        <select id="city" name="city" disabled>
+            <option value="">Select a governorate first</option>
+        </select>
+    </label>
+</section>
+
 <section class="stats">
     <div class="stat-card">
         <span class="stat-value">{{ summary.count }}</span>
@@ -46,5 +71,55 @@
         <p class="hl-meta">Full 2024 season cycle</p>
     </div>
 </section>
+
+<script>
+    const governorateSelect = document.getElementById("governorate");
+    const citySelect = document.getElementById("city");
+
+    governorateSelect.addEventListener("change", async function () {
+        const governorate = this.value;
+
+        citySelect.innerHTML = "";
+        citySelect.disabled = true;
+
+        if (!governorate) {
+            citySelect.innerHTML =
+                '<option value="">Select a governorate first</option>';
+            return;
+        }
+
+        citySelect.innerHTML =
+            '<option value="">Loading cities...</option>';
+
+        try {
+            const response = await fetch(
+                `/api/cities/${encodeURIComponent(governorate)}`
+            );
+
+            if (!response.ok) {
+                throw new Error("Unable to load cities");
+            }
+
+            const data = await response.json();
+
+            citySelect.innerHTML =
+                '<option value="">Select a city</option>';
+
+            data.cities.forEach(function (city) {
+                const option = document.createElement("option");
+                option.value = city;
+                option.textContent = city;
+                citySelect.appendChild(option);
+            });
+
+            citySelect.disabled = false;
+
+        } catch (error) {
+            citySelect.innerHTML =
+                '<option value="">Error loading cities</option>';
+            console.error(error);
+        }
+    });
+</script>
 
 {% endblock %}
