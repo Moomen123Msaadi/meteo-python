@@ -2,7 +2,8 @@ import json
 from pathlib import Path
 from urllib.parse import urlencode
 
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, jsonify
+from data.locations import LOCATIONS, get_governorates, get_cities
 
 app = Flask(__name__)
 
@@ -32,9 +33,11 @@ def get_summary():
 
 @app.route("/")
 def home():
-    return render_template("index.html", summary=get_summary())
-
-
+    return render_template(
+        "index.html",
+        summary=get_summary(),
+        governorates=get_governorates()
+    )
 @app.route("/weather")
 def weather():
     governorate = request.args.get("governorate", "all")
@@ -74,6 +77,30 @@ def weather():
         total_pages=total_pages,
         query_string=urlencode(params),
     )
+
+@app.route("/locations")
+def locations():
+    """Affiche la page de sélection des villes."""
+
+    return render_template(
+        "locations.html",
+        governorates=get_governorates()
+    )
+@app.route("/api/cities/<governorate>")
+def cities_by_governorate(governorate):
+    """Retourne les villes appartenant à un gouvernorat."""
+
+    cities = get_cities(governorate)
+
+    if not cities:
+        return jsonify({
+            "error": "Gouvernorat introuvable"
+        }), 404
+
+    return jsonify({
+        "governorate": governorate,
+        "cities": cities
+    })
 
 
 if __name__ == "__main__":
