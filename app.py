@@ -2,8 +2,9 @@ import json
 from pathlib import Path
 from urllib.parse import urlencode
 
-from flask import Flask, render_template, request, jsonify
-from data.locations import LOCATIONS, get_governorates, get_cities
+from flask import Flask, render_template, request
+
+from locations import LOCATIONS, get_governorates, get_cities  # data file, same folder
 
 app = Flask(__name__)
 
@@ -33,21 +34,46 @@ def get_summary():
 
 @app.route("/")
 def home():
+    return render_template("index.html", summary=get_summary())
+
+
+@app.route("/locations")
+def locations():
+    governorate = request.args.get("governorate", "")  # chosen governorate
+
+    # ignore unknown governorates
+    if governorate not in LOCATIONS:
+        governorate = ""
+
+    cities = get_cities(governorate)  # empty until a governorate is chosen
+
     return render_template(
-        "index.html",
-        summary=get_summary(),
-        governorates=get_governorates()
+        "locations.html",
+        governorates=get_governorates(),
+        selected_governorate=governorate,
+        cities=cities,
     )
+
+
 @app.route("/weather")
 def weather():
     governorate = request.args.get("governorate", "all")
+    city = request.args.get("city", "")  # chosen city
     season = request.args.get("season", "all")
     month = request.args.get("month", "all")
     page = max(1, request.args.get("page", 1, type=int))
 
+    # ignore unknown governorates
+    if governorate != "all" and governorate not in LOCATIONS:
+        governorate = "all"
+
+    # keep the city only if it belongs to the chosen governorate
+    if city not in get_cities(governorate):
+        city = ""
+
     rows = WEATHER
     if governorate != "all":
-        rows = [r for r in rows if r["governorate"] == governorate]
+        rows = [r for r in rows if r["governorate"] == governorate]  # city weather = its governorate data
     if season != "all":
         rows = [r for r in rows if r["season"] == season]
     if month != "all":
@@ -62,6 +88,8 @@ def weather():
     params = {}
     if governorate != "all":
         params["governorate"] = governorate
+    if city:
+        params["city"] = city  # keep city when switching pages
     if season != "all":
         params["season"] = season
     if month != "all":
@@ -71,36 +99,12 @@ def weather():
         "weather.html",
         page_rows=page_rows,
         summary=get_summary(),
-        selected={"governorate": governorate, "season": season, "month": month},
+        selected={"governorate": governorate, "city": city, "season": season, "month": month},
         filtered_count=total,
         page=page,
         total_pages=total_pages,
         query_string=urlencode(params),
     )
-
-@app.route("/locations")
-def locations():
-    """Affiche la page de sélection des villes."""
-
-    return render_template(
-        "locations.html",
-        governorates=get_governorates()
-    )
-@app.route("/api/cities/<governorate>")
-def cities_by_governorate(governorate):
-    """Retourne les villes appartenant à un gouvernorat."""
-
-    cities = get_cities(governorate)
-
-    if not cities:
-        return jsonify({
-            "error": "Gouvernorat introuvable"
-        }), 404
-
-    return jsonify({
-        "governorate": governorate,
-        "cities": cities
-    })
 
 
 if __name__ == "__main__":
