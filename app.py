@@ -6,6 +6,7 @@ from flask import Flask, render_template, request
 
 from locations import LOCATIONS, get_governorates, get_cities  # governorate -> cities
 from conditions import get_latest_record, describe_condition, get_indicators  # current weather logic
+from forecast import build_forecast  # upcoming-days logic
 
 app = Flask(__name__)
 
@@ -86,6 +87,41 @@ def current():
         record=record,
         condition=condition,
         indicators=indicators,
+    )
+
+
+@app.route("/forecast")
+def forecast():
+    governorate = request.args.get("governorate", "")
+    city = request.args.get("city", "")
+    days = request.args.get("days", 7, type=int)  # forecast horizon
+
+    # only future horizons are allowed
+    if days not in (3, 5, 7):
+        days = 7
+
+    # ignore unknown governorates
+    if governorate not in LOCATIONS:
+        governorate = ""
+
+    # keep the city only if it belongs to the chosen governorate
+    if city not in get_cities(governorate):
+        city = ""
+
+    cities = get_cities(governorate)
+
+    forecast_days = []
+    if governorate:
+        forecast_days = build_forecast(WEATHER, governorate, days)  # tomorrow -> +days
+
+    return render_template(
+        "forecast.html",
+        governorates=get_governorates(),
+        cities=cities,
+        governorate=governorate,
+        city=city,
+        days=days,
+        forecast_days=forecast_days,
     )
 
 
