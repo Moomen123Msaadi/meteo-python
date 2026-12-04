@@ -22,8 +22,8 @@
     <button class="btn btn-primary" type="submit">Show cities</button>
 </form>
 
-<!-- step 2: pick a city, go to the weather page -->
-<form class="filters" method="get" action="{{ url_for('weather') }}">
+<!-- step 2: pick a city, go to the current conditions page -->
+<form class="filters" method="get" action="{{ url_for('current') }}">
     <input type="hidden" name="governorate" value="{{ selected_governorate }}">
     <label>City
         <select name="city" {% if not cities %}disabled{% endif %}>
@@ -37,7 +37,7 @@
             {% endif %}
         </select>
     </label>
-    <button class="btn btn-primary" type="submit" {% if not cities %}disabled{% endif %}>View weather</button>
+    <button class="btn btn-primary" type="submit" {% if not cities %}disabled{% endif %}>View current weather</button>
 </form>
 
 {% endblock %}
