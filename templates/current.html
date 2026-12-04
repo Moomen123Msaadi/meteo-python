@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}Current Conditions — Tunisia 2024{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='current.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>Current Conditions</h1>
+    <p>Main weather conditions for your selected city.</p>
+</div>
+
+{% if record %}
+
+<!-- big weather card, colored by the current condition -->
+<section class="current-card current-{{ condition.theme }}">
+    <span class="cloud cloud-1"></span>
+    <span class="cloud cloud-2"></span>
+
+    <div class="current-main">
+        <div class="current-place">
+            <h2>{{ city or governorate }}</h2>
+            <p class="current-meta">
+                {% if city %}{{ governorate }} Governorate — {% endif %}{{ record.dayOfWeek }}, {{ record.date }}
+            </p>
+            <span class="badge badge-{{ record.season|lower }}">{{ record.season }}</span>
+        </div>
+
+        <!-- current temperature with its unit -->
+        <div class="current-temp">
+            <span class="current-icon">{{ condition.icon }}</span>
+            <span class="current-value">{{ record.temperature_C }}<span class="current-unit">°C</span></span>
+        </div>
+
+        <!-- description of the conditions -->
+        <p class="current-desc">{{ condition.label }}</p>
+    </div>
+</section>
+
+<!-- other indicators: shown only when the source provides them -->
+<section class="indicators">
+    {% for i in indicators %}
+    <div class="indicator-card">
+        <span class="indicator-icon">{{ i.icon }}</span>
+        <span class="indicator-value">{{ i.value }} <span class="indicator-unit">{{ i.unit }}</span></span>
+        <span class="indicator-label">{{ i.label }}</span>
+    </div>
+    {% endfor %}
+</section>
+
+<p class="current-note">
+    Current = latest available record ({{ record.date }}). Indicators appear only when provided by the data source.
+</p>
+
+<div class="current-actions">
+    <a class="btn btn-primary" href="{{ url_for('weather') }}?governorate={{ governorate|urlencode }}&amp;city={{ city|urlencode }}">View full history →</a>
+    <a class="btn btn-ghost" href="{{ url_for('locations') }}">Change city</a>
+</div>
+
+{% else %}
+
+<!-- no city chosen yet -->
+<section class="hero">
+    <h1>No city selected</h1>
+    <p class="hero-sub">Choose a governorate and a city to see its current weather conditions.</p>
+    <a class="btn btn-primary" href="{{ url_for('locations') }}">Choose a city</a>
+</section>
+
+{% endif %}
+
+{% endblock %}

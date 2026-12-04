@@ -4,7 +4,8 @@ from urllib.parse import urlencode
 
 from flask import Flask, render_template, request
 
-from locations import LOCATIONS, get_governorates, get_cities  # data file, same folder
+from locations import LOCATIONS, get_governorates, get_cities  # governorate -> cities
+from conditions import get_latest_record, describe_condition, get_indicators  # current weather logic
 
 app = Flask(__name__)
 
@@ -52,6 +53,39 @@ def locations():
         governorates=get_governorates(),
         selected_governorate=governorate,
         cities=cities,
+    )
+
+
+@app.route("/current")
+def current():
+    governorate = request.args.get("governorate", "")
+    city = request.args.get("city", "")  # chosen city
+
+    # ignore unknown governorates
+    if governorate not in LOCATIONS:
+        governorate = ""
+
+    # keep the city only if it belongs to the chosen governorate
+    if city not in get_cities(governorate):
+        city = ""
+
+    record = None
+    condition = None
+    indicators = []
+
+    if governorate:
+        record = get_latest_record(WEATHER, governorate)  # latest day for this city's governorate
+        if record:
+            condition = describe_condition(record)   # text description + icon + theme
+            indicators = get_indicators(record)      # humidity, wind... only if provided
+
+    return render_template(
+        "current.html",
+        governorate=governorate,
+        city=city,
+        record=record,
+        condition=condition,
+        indicators=indicators,
     )
 
 
