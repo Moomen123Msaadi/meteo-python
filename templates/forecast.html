@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% block title %}Forecast — Tunisia 2024{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='forecast.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>Upcoming Forecast</h1>
+    <p>Expected weather for the days to come in your selected city. Future days only.</p>
+</div>
+
+<!-- step 1: pick a governorate, reload with its cities -->
+<form class="filters" method="get" action="{{ url_for('forecast') }}">
+    <input type="hidden" name="days" value="{{ days }}">
+    <label>Governorate
+        <select name="governorate">
+            <option value="">Select a governorate</option>
+            {% for g in governorates %}
+            <option value="{{ g }}" {% if governorate == g %}selected{% endif %}>{{ g }}</option>
+            {% endfor %}
+        </select>
+    </label>
+    <button class="btn btn-primary" type="submit">Show cities</button>
+</form>
+
+<!-- step 2: pick a city and a future horizon -->
+<form class="filters" method="get" action="{{ url_for('forecast') }}">
+    <input type="hidden" name="governorate" value="{{ governorate }}">
+    <label>City
+        <select name="city" {% if not cities %}disabled{% endif %}>
+            {% if cities %}
+                <option value="">Select a city</option>
+                {% for c in cities %}
+                <option value="{{ c }}" {% if city == c %}selected{% endif %}>{{ c }}</option>
+                {% endfor %}
+            {% else %}
+                <option>Select a governorate first</option>
+            {% endif %}
+        </select>
+    </label>
+    <label>Days
+        <select name="days">
+            <option value="3" {% if days == 3 %}selected{% endif %}>Next 3 days</option>
+            <option value="5" {% if days == 5 %}selected{% endif %}>Next 5 days</option>
+            <option value="7" {% if days == 7 %}selected{% endif %}>Next 7 days</option>
+        </select>
+    </label>
+    <button class="btn btn-primary" type="submit" {% if not cities %}disabled{% endif %}>View forecast</button>
+</form>
+
+{% if forecast_days %}
+
+<!-- horizon banner: city + covered future dates -->
+<section class="forecast-hero">
+    <div>
+        <h2>{{ city or governorate }}</h2>
+        <p>
+            {% if city %}{{ governorate }} Governorate — {% endif %}
+            {{ forecast_days[0].date }} → {{ forecast_days[-1].date }}
+        </p>
+    </div>
+    <span class="forecast-hero-icon">🔭</span>
+</section>
+
+<section class="trend">
+    {% if forecast_days[0].range_mode %}
+
+    <!-- min → max range chart with the mean marked -->
+    <h3>Min–max temperature range (°C)</h3>
+    <div class="trend-chart">
+        {% for d in forecast_days %}
+        <div class="trend-col">
+            <span class="trend-value">{{ d.temp_max_C }}°</span>
+            <div class="trend-track">
+                <div class="range-bar bar-{{ d.condition.theme }}"
+                     style="bottom: {{ d.range_bottom }}%; height: {{ d.range_height }}%;"
+                     title="Min {{ d.temp_min_C }} °C — Max {{ d.temp_max_C }} °C">
+                    <span class="mean-dot" style="bottom: {{ d.mean_pos }}%;" title="Mean {{ d.temperature_C }} °C"></span>
+                </div>
+            </div>
+            <span class="trend-min">{{ d.temp_min_C }}°</span>
+            <span class="trend-day">{{ d.dayOfWeek[:3] }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    <p class="trend-legend"><span class="legend-dot"></span> mean temperature · bar = min → max</p>
+
+    {% else %}
+
+    <!-- fallback: no min/max at all, show the estimated mean only -->
+    <h3>Mean temperature trend (°C)</h3>
+    <div class="trend-chart">
+        {% for d in forecast_days %}
+        <div class="trend-col">
+            <span class="trend-value">{{ d.temperature_C }}°</span>
+            <div class="trend-track">
+                <div class="trend-bar bar-{{ d.condition.theme }}" style="height: {{ d.bar }}%;"></div>
+            </div>
+            <span class="trend-day">{{ d.dayOfWeek[:3] }}</span>
+        </div>
+        {% endfor %}
+    </div>
+    <p class="trend-legend">Showing the estimated mean temperature.</p>
+
+    {% endif %}
+</section>
+
+<!-- one card per future day -->
+<section class="forecast-grid">
+    {% for d in forecast_days %}
+    <article class="day-card day-{{ d.condition.theme }}">
+        <header>
+            <span class="day-name">{{ d.dayOfWeek }}</span>
+            <span class="day-date">{{ d.date }}</span>
+        </header>
+        <span class="day-icon">{{ d.condition.icon }}</span>
+        <span class="day-temp" title="Mean temperature">{{ d.temperature_C }}<span class="day-unit">°C</span></span>
+        <span class="day-temp-caption">mean</span>
+
+        <!-- min and max for this day -->
+        <div class="day-minmax">
+            <span class="mm mm-min">
+                <span class="mm-label">↓ Min</span>
+                {% if d.temp_min_C is not none %}
+                <span class="mm-value">{{ d.temp_min_C }} °C</span>
+                {% else %}
+                <span class="mm-na" title="Not provided by the data source">— °C</span>
+                {% endif %}
+            </span>
+            <span class="mm mm-max">
+                <span class="mm-label">↑ Max</span>
+                {% if d.temp_max_C is not none %}
+                <span class="mm-value">{{ d.temp_max_C }} °C</span>
+                {% else %}
+                <span class="mm-na" title="Not provided by the data source">— °C</span>
+                {% endif %}
+            </span>
+        </div>
+        {% if d.demo_minmax %}
+        <span class="day-temp-caption">demo values</span>
+        {% endif %}
+
+        <span class="day-desc">{{ d.condition.label }}</span>
+        <span class="badge badge-{{ d.season|lower }}">{{ d.season }}</span>
+        <footer>
+            {% for i in d.indicators %}
+            <span>{{ i.icon }} {{ i.value }} {{ i.unit }}</span>
+            {% endfor %}
+        </footer>
+    </article>
+    {% endfor %}
+</section>
+
+<p class="forecast-note">
+    Prototype forecast for {{ governorate }}: mean, humidity and wind are estimated from the 2024 seasonal patterns.
+    Min/max temperatures are hardcoded demo values, not measurements. Only upcoming days are shown.
+</p>
+
+{% elif governorate %}
+
+<section class="hero">
+    <h1>No data available</h1>
+    <p class="hero-sub">No records were found for this governorate.</p>
+</section>
+
+{% else %}
+
+<section class="hero">
+    <h1>No city selected</h1>
+    <p class="hero-sub">Choose a governorate and a city to see its upcoming forecast.</p>
+</section>
+
+{% endif %}
+
+{% endblock %}

@@ -56,7 +56,8 @@
 </p>
 
 <div class="current-actions">
-    <a class="btn btn-primary" href="{{ url_for('weather') }}?governorate={{ governorate|urlencode }}&amp;city={{ city|urlencode }}">View full history →</a>
+    <a class="btn btn-primary" href="{{ url_for('forecast') }}?governorate={{ governorate|urlencode }}&amp;city={{ city|urlencode }}">7-day forecast →</a>
+    <a class="btn btn-ghost" href="{{ url_for('weather') }}?governorate={{ governorate|urlencode }}&amp;city={{ city|urlencode }}">View full history</a>
     <a class="btn btn-ghost" href="{{ url_for('locations') }}">Change city</a>
 </div>
 
