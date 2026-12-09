@@ -1,0 +1,219 @@
+/* Upcoming forecast page */
+
+/* horizon banner: dusk-to-dawn gradient = the days ahead */
+.forecast-hero {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+    background: linear-gradient(120deg, #312e81, #0284c7 55%, #d97706);
+    color: #ffffff;
+    text-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+    border-radius: var(--radius);
+    padding: 1.5rem 2rem;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--shadow);
+}
+.forecast-hero::before {
+    content: "";
+    position: absolute;
+    top: -70px; right: -40px;
+    width: 200px; height: 200px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgb(255 255 255 / 0.3), transparent 70%);
+    pointer-events: none;
+}
+.forecast-hero h2 { font-size: 1.5rem; letter-spacing: -0.02em; }
+.forecast-hero p { font-size: 0.9rem; opacity: 0.9; }
+.forecast-hero-icon { font-size: 2.4rem; position: relative; }
+
+/* temperature chart */
+.trend {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 1.25rem 1.5rem 1rem;
+    margin-bottom: 1.5rem;
+    box-shadow: var(--shadow);
+}
+.trend h3 {
+    font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.05em;
+    color: var(--text-muted); margin-bottom: 0.75rem;
+}
+.trend-chart { display: flex; gap: 0.5rem; height: 200px; }
+.trend-col { flex: 1; display: flex; flex-direction: column; align-items: center; height: 100%; }
+.trend-value { font-size: 0.8rem; font-weight: 700; color: var(--hot); }
+.trend-min { font-size: 0.75rem; font-weight: 600; color: var(--cold); margin-top: 0.2rem; }
+.trend-track {
+    position: relative;  /* anchor for the absolute range bars */
+    flex: 1; width: 100%;
+    display: flex; align-items: flex-end; justify-content: center;
+}
+.trend-day { font-size: 0.75rem; color: var(--text-muted); font-weight: 600; margin-top: 0.2rem; }
+
+/* mean bars (fallback when the source has no min/max) */
+.trend-bar {
+    width: 55%; max-width: 46px;
+    border-radius: 8px 8px 4px 4px;
+    transform-origin: bottom;
+    animation: rise 0.6s ease backwards;
+}
+@keyframes rise { from { transform: scaleY(0); } }
+
+/* min → max range bars */
+.range-bar {
+    position: absolute;
+    left: 50%;
+    width: 55%; max-width: 46px;
+    border-radius: 8px;
+    transform: translateX(-50%);
+    transform-origin: bottom;
+    animation: rangeRise 0.6s ease backwards;
+    transition: filter 0.15s ease;
+}
+.range-bar:hover { filter: brightness(1.12); }
+@keyframes rangeRise {
+    from { transform: translateX(-50%) scaleY(0); }
+    to   { transform: translateX(-50%) scaleY(1); }
+}
+
+/* white dot = mean temperature inside the range */
+.mean-dot {
+    position: absolute;
+    left: 50%;
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 2px solid rgb(0 0 0 / 0.45);
+    transform: translate(-50%, 50%);
+    box-shadow: 0 1px 3px rgb(0 0 0 / 0.3);
+}
+
+.trend-legend {
+    display: flex; align-items: center; gap: 0.4rem;
+    font-size: 0.75rem; color: var(--text-muted); margin-top: 0.6rem;
+}
+.legend-dot {
+    width: 10px; height: 10px; border-radius: 50%;
+    background: #ffffff; border: 2px solid var(--text);
+    display: inline-block;
+}
+
+/* one gradient per condition, same family as the current page */
+.bar-hot    { background: linear-gradient(180deg, #f97316, #c2410c); }
+.bar-warm   { background: linear-gradient(180deg, #fbbf24, #b45309); }
+.bar-clear  { background: linear-gradient(180deg, #38bdf8, #0369a1); }
+.bar-cloudy { background: linear-gradient(180deg, #94a3b8, #475569); }
+.bar-humid  { background: linear-gradient(180deg, #22d3ee, #0e7490); }
+.bar-windy  { background: linear-gradient(180deg, #cbd5e1, #64748b); }
+.bar-cold   { background: linear-gradient(180deg, #60a5fa, #1e40af); }
+
+/* staggered growth, one column after another */
+.trend-col:nth-child(2) .trend-bar, .trend-col:nth-child(2) .range-bar { animation-delay: 0.06s; }
+.trend-col:nth-child(3) .trend-bar, .trend-col:nth-child(3) .range-bar { animation-delay: 0.12s; }
+.trend-col:nth-child(4) .trend-bar, .trend-col:nth-child(4) .range-bar { animation-delay: 0.18s; }
+.trend-col:nth-child(5) .trend-bar, .trend-col:nth-child(5) .range-bar { animation-delay: 0.24s; }
+.trend-col:nth-child(6) .trend-bar, .trend-col:nth-child(6) .range-bar { animation-delay: 0.30s; }
+.trend-col:nth-child(7) .trend-bar, .trend-col:nth-child(7) .range-bar { animation-delay: 0.36s; }
+
+/* day cards */
+.forecast-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+.day-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-top: 4px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 1rem;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 0.3rem;
+    box-shadow: var(--shadow);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    animation: cardIn 0.45s ease backwards;
+}
+.day-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 10px 18px -6px rgb(0 0 0 / 0.12);
+}
+.day-hot    { border-top-color: #ea580c; }
+.day-warm   { border-top-color: #d97706; }
+.day-clear  { border-top-color: #0ea5e9; }
+.day-cloudy { border-top-color: #64748b; }
+.day-humid  { border-top-color: #0891b2; }
+.day-windy  { border-top-color: #94a3b8; }
+.day-cold   { border-top-color: #2563eb; }
+
+.day-card header { display: flex; flex-direction: column; }
+.day-name { font-weight: 700; font-size: 0.95rem; }
+.day-date { font-size: 0.75rem; color: var(--text-muted); }
+.day-icon { font-size: 2rem; }
+.day-temp { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.02em; }
+.day-unit { font-size: 0.9rem; font-weight: 600; color: var(--text-muted); vertical-align: super; }
+.day-temp-caption {
+    font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.06em;
+    color: var(--text-muted); margin-top: -0.2rem;
+}
+
+/* min / max row */
+.day-minmax {
+    display: flex; justify-content: space-between; gap: 0.5rem;
+    width: 100%; margin: 0.3rem 0;
+    padding: 0.4rem 0.6rem;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+.mm { display: flex; flex-direction: column; align-items: center; }
+.mm-label { font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+.mm-value { font-size: 0.85rem; font-weight: 700; }
+.mm-min .mm-value { color: var(--cold); }
+.mm-max .mm-value { color: var(--hot); }
+.mm-na {
+    font-size: 0.85rem; font-weight: 600; color: var(--text-muted);
+    border-bottom: 1px dashed var(--text-muted);
+    cursor: help;  /* hover shows the native "not provided" tooltip */
+}
+
+.day-desc { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); min-height: 2.4em; }
+.day-card footer {
+    display: flex; justify-content: space-between; gap: 0.5rem; flex-wrap: wrap;
+    width: 100%; margin-top: 0.4rem; padding-top: 0.5rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.75rem; color: var(--text-muted); white-space: nowrap;
+}
+
+@keyframes cardIn { from { opacity: 0; transform: translateY(12px); } }
+.day-card:nth-child(2) { animation-delay: 0.05s; }
+.day-card:nth-child(3) { animation-delay: 0.10s; }
+.day-card:nth-child(4) { animation-delay: 0.15s; }
+.day-card:nth-child(5) { animation-delay: 0.20s; }
+.day-card:nth-child(6) { animation-delay: 0.25s; }
+.day-card:nth-child(7) { animation-delay: 0.30s; }
+
+.forecast-note { font-size: 0.85rem; color: var(--text-muted); }
+
+/* scrollbar in the page palette */
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-track { background: var(--accent-light); }
+::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 999px; }
+::-webkit-scrollbar-thumb:hover { background: var(--accent-dark); }
+
+/* accessibility: no animation if the user prefers reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .trend-bar, .range-bar, .day-card { animation: none; }
+}
+
+@media (max-width: 640px) {
+    .forecast-hero { padding: 1.25rem; }
+    .trend-chart { height: 160px; }
+    .forecast-grid { grid-template-columns: repeat(2, 1fr); }
+}
