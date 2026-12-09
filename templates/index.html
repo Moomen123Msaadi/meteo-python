@@ -4,12 +4,32 @@
 
 <section class="hero">
     <h1>Welcome to Tunisia Weather 2024</h1>
+
+    <!-- compact location pill, centered under the title -->
+    <div class="hero-loc-wrap">
+        <span class="hero-loc-label">Current location</span>
+        <a class="loc-pill" href="{{ url_for('locations', governorate=loc_governorate, city=loc_city) }}">
+            <span class="loc-pill-pin">📍</span>
+            <span class="loc-pill-text">
+                {{ loc_city or "All Tunisia" }}
+                <small>
+                    {% if loc_governorate != 'all' %}{{ loc_governorate }} Governorate · {% endif %}{{ loc_region }}
+                </small>
+            </span>
+            <span class="loc-pill-change">Change</span>
+        </a>
+    </div>
+
     <p class="hero-sub">
         Explore a full year of daily weather observations across Tunisia —
         temperature, humidity, and wind, organized and ready to browse.
     </p>
-    <a class="btn btn-primary" href="{{ url_for('locations') }}">Choose Your City</a>
-    <a class="btn btn-ghost" href="{{ url_for('weather') }}">Explore the Data →</a>
+
+    <div class="hero-actions">
+        <a class="btn btn-primary" href="{{ url_for('current', governorate=loc_governorate, city=loc_city) }}">Current weather →</a>
+        <a class="btn btn-ghost" href="{{ url_for('forecast', governorate=loc_governorate, city=loc_city) }}">7-day forecast</a>
+        <a class="btn btn-ghost" href="{{ url_for('weather', governorate=loc_governorate, city=loc_city) }}">Weather data</a>
+    </div>
 </section>
 
 <section class="stats">
@@ -27,25 +47,7 @@
     </div>
     <div class="stat-card">
         <span class="stat-value">{{ summary.max_temp }}°C</span>
-        <span class="stat-label">Hottest Day</span>
-    </div>
-</section>
-
-<section class="highlights">
-    <div class="highlight highlight-hot">
-        <h3>🔥 Hottest Day</h3>
-        <p class="hl-temp">{{ summary.hottest.temperature_C }}°C</p>
-        <p class="hl-meta">{{ summary.hottest.governorate }} — {{ summary.hottest.date }}</p>
-    </div>
-    <div class="highlight highlight-cold">
-        <h3>❄️ Coldest Day</h3>
-        <p class="hl-temp">{{ summary.coldest.temperature_C }}°C</p>
-        <p class="hl-meta">{{ summary.coldest.governorate }} — {{ summary.coldest.date }}</p>
-    </div>
-    <div class="highlight highlight-range">
-        <h3>📅 Coverage</h3>
-        <p class="hl-temp">{{ summary.date_from }} → {{ summary.date_to }}</p>
-        <p class="hl-meta">Full 2024 season cycle</p>
+        <span class="stat-label">Max Temperature</span>
     </div>
 </section>
 

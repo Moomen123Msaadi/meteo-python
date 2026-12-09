@@ -1,5 +1,6 @@
 # Builds the upcoming-days forecast from the 2024 historical patterns.
-# DEMO: min/max temperatures are hardcoded below when the source does not provide them.
+# The estimate is seeded per CITY, so changing city always produces its own forecast.
+# Min/max are hardcoded demo values when the source does not provide them.
 
 import random
 from datetime import date, timedelta
@@ -30,6 +31,12 @@ def find_key(row, names):
     return None
 
 
+def place_offset(place):
+    # stable per-place offset so each city shows its own demo range
+    total = sum(ord(c) for c in place)
+    return (total % 9) - 4  # -4 .. +4 °C
+
+
 def get_season(month):
     # same season convention as the JSON
     if month in (12, 1, 2):
@@ -41,11 +48,14 @@ def get_season(month):
     return "Autumn"
 
 
-def build_forecast(weather, governorate, days=7):
+def build_forecast(weather, governorate, days=7, city=""):
     # historical rows of this governorate only
     rows = [r for r in weather if r["governorate"] == governorate]
     if not rows:
         return []
+
+    place = governorate + city  # the city takes part in every estimate
+    offset = place_offset(place)
 
     # read the historical day-of-year numbers once
     history = []
@@ -60,7 +70,6 @@ def build_forecast(weather, governorate, days=7):
         target = today + timedelta(days=i)
         target_yday = target.timetuple().tm_yday
 
-        # hardcoded pair for this position in the 7-day list
         demo_min, demo_max = DEMO_MIN_MAX[(i - 1) % len(DEMO_MIN_MAX)]
 
         # collect historical days close to the same calendar day (±4 days)
@@ -73,7 +82,7 @@ def build_forecast(weather, governorate, days=7):
                 temps.append(r["temperature_C"])
                 hums.append(r["humidity_percent"])
                 winds.append(r["wind_kmh"])
-                min_key = find_key(r, MIN_KEYS)  # only if the source really has it
+                min_key = find_key(r, MIN_KEYS)
                 max_key = find_key(r, MAX_KEYS)
                 if min_key is not None:
                     mins.append(r[min_key])
@@ -89,8 +98,8 @@ def build_forecast(weather, governorate, days=7):
         avg_h = sum(hums) / len(hums)
         avg_w = sum(winds) / len(winds)
 
-        # fixed seed = stable forecast, values do not change on refresh
-        rng = random.Random(governorate + target.isoformat())
+        # fixed seed per city + date = stable values, different from the previous city
+        rng = random.Random(place + target.isoformat())
 
         day = {
             "date": target.isoformat(),
@@ -99,20 +108,20 @@ def build_forecast(weather, governorate, days=7):
             "temperature_C": round(avg_t + rng.uniform(-1.5, 1.5), 1),
             "humidity_percent": max(0, min(100, int(round(avg_h + rng.uniform(-6, 6))))),
             "wind_kmh": round(max(0.0, avg_w + rng.uniform(-4, 4)), 1),
-            # real source values first, hardcoded demo values otherwise
-            "temp_min_C": round(sum(mins) / len(mins), 1) if mins else demo_min,
-            "temp_max_C": round(sum(maxs) / len(maxs), 1) if maxs else demo_max,
-            "demo_minmax": not (mins and maxs),  # True = the hardcoded pair is displayed
+            # real source values first, per-city demo values otherwise
+            "temp_min_C": round(sum(mins) / len(mins), 1) if mins else round(demo_min + offset, 1),
+            "temp_max_C": round(sum(maxs) / len(maxs), 1) if maxs else round(demo_max + offset, 1),
+            "demo_minmax": not (mins and maxs),
         }
 
         # keep the estimated mean inside the min/max range
         day["temperature_C"] = max(day["temp_min_C"], min(day["temp_max_C"], day["temperature_C"]))
 
-        day["condition"] = describe_condition(day)  # icon + label + theme
-        day["indicators"] = get_indicators(day)     # wind, humidity... only if provided
+        day["condition"] = describe_condition(day)
+        day["indicators"] = get_indicators(day)
         forecast.append(day)
 
-    # mean-bar heights (kept for the fallback chart)
+    # mean-bar heights (fallback chart)
     lo = min(d["temperature_C"] for d in forecast)
     hi = max(d["temperature_C"] for d in forecast)
     for d in forecast:
@@ -131,7 +140,7 @@ def build_forecast(weather, governorate, days=7):
             if span > 0:
                 d["range_bottom"] = round(100 * (d["temp_min_C"] - rlo) / span)
                 d["range_height"] = max(4, round(100 * (d["temp_max_C"] - d["temp_min_C"]) / span))
-                d["range_height"] = min(d["range_height"], 100 - d["range_bottom"])  # never overflow
+                d["range_height"] = min(d["range_height"], 100 - d["range_bottom"])
             else:
                 d["range_bottom"] = 0
                 d["range_height"] = 100
@@ -142,6 +151,6 @@ def build_forecast(weather, governorate, days=7):
                 d["mean_pos"] = 50
 
     for d in forecast:
-        d["range_mode"] = has_range  # the template switches chart type with this flag
+        d["range_mode"] = has_range
 
     return forecast

@@ -6,38 +6,25 @@
 
 <div class="page-header">
     <h1>Choose Your Location</h1>
-    <p>Select a governorate, then choose a city to consult its weather.</p>
+    <p>Pick a region, then a city. Every weather view follows your selection.</p>
 </div>
 
-<!-- step 1: pick a governorate, reload the page with its cities -->
-<form class="filters" method="get" action="{{ url_for('locations') }}">
-    <label>Governorate
-        <select name="governorate">
-            <option value="">Select a governorate</option>
-            {% for g in governorates %}
-            <option value="{{ g }}" {% if selected_governorate == g %}selected{% endif %}>{{ g }}</option>
-            {% endfor %}
-        </select>
-    </label>
-    <button class="btn btn-primary" type="submit">Show cities</button>
-</form>
+{% include "_location_bar.html" %}
 
-<!-- step 2: pick a city, go to the current conditions page -->
-<form class="filters" method="get" action="{{ url_for('current') }}">
-    <input type="hidden" name="governorate" value="{{ selected_governorate }}">
-    <label>City
-        <select name="city" {% if not cities %}disabled{% endif %}>
-            {% if cities %}
-                <option value="">Select a city</option>
-                {% for c in cities %}
-                <option value="{{ c }}">{{ c }}</option>
-                {% endfor %}
-            {% else %}
-                <option>Select a governorate first</option>
-            {% endif %}
-        </select>
-    </label>
-    <button class="btn btn-primary" type="submit" {% if not cities %}disabled{% endif %}>View current weather</button>
-</form>
+<div class="page-header">
+    <h1 style="font-size:1.25rem;">Cities in {{ loc_governorate }}</h1>
+    <p>{{ loc_cities|length }} cities · {{ loc_region }}</p>
+</div>
+
+<section class="city-grid">
+    {% for c in loc_cities %}
+    <a class="city-card {% if c == loc_city %}is-active{% endif %}"
+       href="{{ url_for('current', governorate=loc_governorate, city=c, switched=1) }}">
+        <span class="city-card-name">{{ c }}</span>
+        <span class="city-card-meta">{{ loc_governorate }} Governorate</span>
+        <span class="city-card-go">{% if c == loc_city %}Selected ✓{% else %}View weather →{% endif %}</span>
+    </a>
+    {% endfor %}
+</section>
 
 {% endblock %}

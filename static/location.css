@@ -1,0 +1,266 @@
+/* Location pill, switcher, current-conditions header, toast and city picker */
+
+/* compact pill on the home page */
+.hero-loc-wrap {
+    display: flex; flex-direction: column; align-items: center; gap: 0.5rem;
+    margin: 1.25rem auto 1.75rem;
+}
+.hero-loc-label {
+    font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.18em; color: var(--text-muted);
+}
+.loc-pill {
+    display: inline-flex; align-items: center; gap: 0.7rem;
+    padding: 0.6rem 0.7rem 0.6rem 1.05rem;
+    border-radius: 999px;
+    background: linear-gradient(120deg, #0f172a, #0e7490 65%, #0ea5e9);
+    color: #ffffff; text-decoration: none;
+    box-shadow: 0 10px 22px -12px rgb(2 132 199 / 0.85);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.loc-pill:hover { transform: translateY(-2px); box-shadow: 0 16px 28px -12px rgb(2 132 199 / 0.95); }
+.loc-pill:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+.loc-pill-pin { font-size: 1.25rem; animation: pinPulse 2.4s ease-in-out infinite; }
+.loc-pill-text {
+    display: flex; flex-direction: column; text-align: left;
+    line-height: 1.15; font-weight: 800; font-size: 1.15rem;
+}
+.loc-pill-text small { font-weight: 500; font-size: 0.7rem; opacity: 0.88; }
+.loc-pill-change {
+    font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.07em;
+    background: rgb(255 255 255 / 0.2); border: 1px solid rgb(255 255 255 / 0.32);
+    padding: 0.3rem 0.65rem; border-radius: 999px;
+}
+.loc-pill:hover .loc-pill-change { background: rgb(255 255 255 / 0.32); }
+
+.hero-actions { display: flex; flex-wrap: wrap; gap: 0.75rem; justify-content: center; }
+
+@keyframes pinPulse { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-3px); } }
+@keyframes locIn { from { opacity: 0; transform: translateY(-8px); } }
+
+/* switcher block */
+.loc-bar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+    padding: 1.25rem;
+    margin-bottom: 1.5rem;
+    display: flex; flex-direction: column; gap: 1rem;
+}
+
+/* centered identity header */
+.loc-identity {
+    position: relative; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; text-align: center;
+    gap: 0.3rem;
+    padding: 2.25rem 1.5rem 1.75rem;
+    border-radius: 14px;
+    background: linear-gradient(135deg, #0f172a 0%, #0e7490 55%, #0284c7 100%);
+    color: #ffffff;
+    text-shadow: 0 2px 6px rgb(0 0 0 / 0.35);
+    animation: locIn 0.4s ease backwards;
+}
+.loc-identity::before {
+    content: "";
+    position: absolute; top: -110px; right: -60px;
+    width: 300px; height: 300px; border-radius: 50%;
+    background: radial-gradient(circle, rgb(251 191 36 / 0.38), transparent 70%);
+    pointer-events: none;
+}
+.loc-identity::after {
+    content: "";
+    position: absolute; bottom: -130px; left: -70px;
+    width: 320px; height: 320px; border-radius: 50%;
+    background: radial-gradient(circle, rgb(56 189 248 / 0.35), transparent 70%);
+    pointer-events: none;
+}
+.loc-caption {
+    position: relative;
+    font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.18em; opacity: 0.85;
+}
+.loc-name-row {
+    position: relative;
+    display: flex; align-items: center; justify-content: center; gap: 0.75rem;
+    flex-wrap: wrap;
+}
+.loc-pin { font-size: clamp(1.6rem, 4vw, 2.4rem); animation: pinPulse 2.4s ease-in-out infinite; }
+.loc-name {
+    font-size: clamp(2.2rem, 6vw, 3.6rem);
+    font-weight: 900; letter-spacing: -0.035em; line-height: 1.05;
+}
+.loc-rule {
+    position: relative;
+    width: 72px; height: 3px; border-radius: 999px;
+    background: linear-gradient(90deg, #fbbf24, #38bdf8);
+    margin: 0.4rem 0 0.2rem;
+}
+.loc-sub { position: relative; font-size: 0.95rem; font-weight: 500; opacity: 0.92; }
+.loc-live {
+    position: absolute; top: 0.9rem; right: 1rem;
+    font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em;
+    background: rgb(255 255 255 / 0.2); padding: 0.25rem 0.6rem; border-radius: 999px;
+}
+
+/* current conditions, directly under the location header */
+.loc-now {
+    position: relative;
+    display: flex; align-items: center; gap: 0.85rem;
+    margin-top: 1rem;
+    padding: 0.7rem 1rem;
+    border-radius: 12px;
+    background: rgb(255 255 255 / 0.16);
+    border: 1px solid rgb(255 255 255 / 0.28);
+    color: #ffffff; text-decoration: none; text-align: left;
+    backdrop-filter: blur(2px);
+    transition: transform 0.15s ease, background 0.15s ease;
+}
+.loc-now:hover { transform: translateY(-2px); background: rgb(255 255 255 / 0.26); }
+.loc-now:focus-visible { outline: 3px solid #ffffff; outline-offset: 3px; }
+.loc-now-icon { font-size: 1.9rem; line-height: 1; }
+.loc-now-temp { font-size: 1.7rem; font-weight: 900; letter-spacing: -0.02em; }
+.loc-now-temp small { font-size: 0.85rem; font-weight: 700; opacity: 0.9; }
+.loc-now-text { display: flex; flex-direction: column; line-height: 1.25; }
+.loc-now-text strong { font-size: 0.95rem; font-weight: 700; }
+.loc-now-text small { font-size: 0.7rem; opacity: 0.88; }
+.loc-now-go { font-size: 1.1rem; font-weight: 700; opacity: 0.9; }
+.loc-now-empty { padding: 0.7rem 1.1rem; }
+
+/* the name pops once when the location was just changed */
+.loc-identity.is-switched .loc-name { animation: namePop 0.5s ease; }
+@keyframes namePop { from { transform: scale(0.92); opacity: 0.6; } to { transform: scale(1); opacity: 1; } }
+
+/* one control row: region, city, Load cities */
+.loc-form {
+    display: flex; flex-wrap: wrap; gap: 0.9rem;
+    align-items: flex-end; justify-content: center;
+}
+.loc-form label {
+    display: flex; flex-direction: column; gap: 0.35rem;
+    font-size: 0.7rem; color: var(--text-muted); font-weight: 600;
+    text-transform: uppercase; letter-spacing: 0.05em;
+}
+.loc-form select {
+    padding: 0.55rem 0.75rem; border-radius: 8px;
+    border: 1px solid var(--border); background: var(--bg);
+    font-size: 0.95rem; color: var(--text); min-width: 200px; font-family: inherit;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.loc-form select:focus {
+    outline: none; border-color: var(--accent);
+    box-shadow: 0 0 0 3px var(--accent-light);
+}
+.loc-form select:disabled { opacity: 0.55; cursor: not-allowed; }
+.loc-hint {
+    text-align: center; font-size: 0.78rem; color: var(--text-muted);
+    margin-top: -0.35rem;
+}
+
+/* one-click chips */
+.loc-quick { display: flex; flex-direction: column; gap: 0.4rem; align-items: center; }
+.loc-quick-label {
+    font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.08em;
+    color: var(--text-muted); font-weight: 700;
+}
+.loc-chips {
+    display: flex; gap: 0.5rem; overflow-x: auto; padding-bottom: 0.4rem;
+    max-width: 100%;
+    scrollbar-width: thin; scrollbar-color: var(--accent) var(--accent-light);
+}
+.loc-chip {
+    flex: 0 0 auto;
+    padding: 0.4rem 0.85rem; border-radius: 999px;
+    border: 1px solid var(--border); background: var(--bg);
+    color: var(--text); text-decoration: none;
+    font-size: 0.85rem; font-weight: 600; white-space: nowrap;
+    transition: transform 0.15s ease, background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+.loc-chip:hover {
+    transform: translateY(-2px);
+    border-color: var(--accent); background: var(--accent-light); color: var(--accent-dark);
+}
+.loc-chip.is-active {
+    background: var(--accent); border-color: var(--accent); color: #ffffff;
+    box-shadow: 0 4px 10px -4px rgb(14 165 233 / 0.7);
+}
+.loc-chip-all { border-style: dashed; color: var(--text-muted); }
+
+/* scrollbar drawn in the page palette */
+.loc-chips::-webkit-scrollbar { height: 8px; }
+.loc-chips::-webkit-scrollbar-track { background: var(--accent-light); border-radius: 999px; }
+.loc-chips::-webkit-scrollbar-thumb { background: var(--accent); border-radius: 999px; }
+.loc-chips::-webkit-scrollbar-thumb:hover { background: var(--accent-dark); }
+
+/* view tabs */
+.loc-tabs {
+    display: flex; flex-wrap: wrap; gap: 0.4rem;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 10px; padding: 0.3rem;
+}
+.loc-tab {
+    flex: 1 1 auto; text-align: center;
+    padding: 0.5rem 0.8rem; border-radius: 8px;
+    font-size: 0.85rem; font-weight: 600; text-decoration: none;
+    color: var(--text-muted); white-space: nowrap;
+    transition: background 0.15s ease, color 0.15s ease;
+}
+.loc-tab:hover { background: var(--accent-light); color: var(--accent-dark); }
+.loc-tab.is-active { background: var(--surface); color: var(--accent-dark); box-shadow: var(--shadow); }
+.loc-tab-picker { border-left: 1px solid var(--border); }
+
+/* confirmation toast, fades out on its own */
+.loc-toast {
+    position: fixed; right: 1.5rem; bottom: 1.5rem; z-index: 60;
+    padding: 0.8rem 1.1rem; border-radius: 10px;
+    background: linear-gradient(120deg, #065f46, #0e7490);
+    color: #ffffff; font-size: 0.9rem;
+    box-shadow: 0 12px 24px -10px rgb(0 0 0 / 0.5);
+    animation: toastLife 4.5s ease forwards;
+}
+@keyframes toastLife {
+    0%   { opacity: 0; transform: translateY(14px); }
+    12%  { opacity: 1; transform: translateY(0); }
+    80%  { opacity: 1; transform: translateY(0); visibility: visible; }
+    100% { opacity: 0; transform: translateY(10px); visibility: hidden; }
+}
+
+/* city picker grid on /locations */
+.city-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 0.9rem;
+}
+.city-card {
+    display: flex; flex-direction: column; gap: 0.2rem;
+    padding: 1rem 1.1rem;
+    background: var(--surface); border: 1px solid var(--border);
+    border-left: 4px solid var(--accent);
+    border-radius: var(--radius); box-shadow: var(--shadow);
+    text-decoration: none; color: var(--text);
+    transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+    animation: locIn 0.35s ease backwards;
+}
+.city-card:hover { transform: translateY(-3px); box-shadow: 0 10px 18px -8px rgb(0 0 0 / 0.18); }
+.city-card.is-active { border-left-color: var(--hot); background: var(--accent-light); }
+.city-card-name { font-weight: 700; font-size: 1rem; }
+.city-card-meta { font-size: 0.75rem; color: var(--text-muted); }
+.city-card-go { font-size: 0.75rem; font-weight: 700; color: var(--accent-dark); margin-top: 0.35rem; }
+
+@media (prefers-reduced-motion: reduce) {
+    .loc-pill-pin, .loc-pin, .loc-identity, .city-card,
+    .loc-identity.is-switched .loc-name { animation: none; }
+    .loc-toast { animation: none; }
+}
+
+@media (max-width: 640px) {
+    .loc-pill { width: 100%; justify-content: space-between; }
+    .loc-identity { padding: 1.75rem 1rem 1.5rem; }
+    .loc-live { top: 0.6rem; right: 0.6rem; }
+    .loc-now { width: 100%; gap: 0.6rem; padding: 0.65rem 0.8rem; }
+    .loc-now-temp { font-size: 1.4rem; }
+    .loc-form { flex-direction: column; align-items: stretch; }
+    .loc-form select { width: 100%; min-width: 0; }
+    .loc-tabs { flex-direction: column; }
+    .loc-tab-picker { border-left: none; border-top: 1px solid var(--border); }
+    .loc-toast { left: 1rem; right: 1rem; bottom: 1rem; }
+}

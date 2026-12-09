@@ -5,17 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}Tunisia Weather 2024{% endblock %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
-    {% block head %}{% endblock %}  <!-- pages can add their own CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='location.css') }}">
+    {% block head %}{% endblock %}
 </head>
 <body>
 
     <nav class="nav">
         <a class="brand" href="{{ url_for('home') }}">🇹🇳 Tunisia Weather</a>
+
         <div class="nav-links">
             <a href="{{ url_for('home') }}">Home</a>
-            <a href="{{ url_for('locations') }}">Choose City</a>
-            <a href="{{ url_for('forecast') }}">Forecast</a>
-            <a href="{{ url_for('weather') }}">Weather Data</a>
+            <a href="{{ url_for('current', governorate=loc_governorate, city=loc_city) }}">Current</a>
+            <a href="{{ url_for('forecast', governorate=loc_governorate, city=loc_city) }}">Forecast</a>
+            <a href="{{ url_for('weather', governorate=loc_governorate, city=loc_city) }}">History</a>
         </div>
     </nav>
 
@@ -26,6 +28,12 @@
     <footer class="footer">
         Prototype — data from <code>tunisia_weather_2024.json</code>
     </footer>
+
+    {% if loc_switched %}
+    <div class="loc-toast" role="status">
+        ✓ Location updated — now showing <strong>{{ loc_city or "all Tunisia" }}</strong>
+    </div>
+    {% endif %}
 
 </body>
 </html>

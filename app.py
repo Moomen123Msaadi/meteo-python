@@ -4,9 +4,12 @@ from urllib.parse import urlencode
 
 from flask import Flask, render_template, request
 
-from locations import LOCATIONS, get_governorates, get_cities  # governorate -> cities
-from conditions import get_latest_record, describe_condition, get_indicators  # current weather logic
-from forecast import build_forecast  # upcoming-days logic
+from locations import (
+    LOCATIONS, get_governorates, get_cities, get_regions, get_region,
+    resolve_location, nearby_cities,
+)
+from conditions import get_latest_record, describe_condition, get_indicators
+from forecast import build_forecast
 
 app = Flask(__name__)
 
@@ -34,6 +37,28 @@ def get_summary():
     }
 
 
+@app.context_processor
+def inject_location():
+    # the active location and its current conditions reach every template
+    governorate, city = resolve_location(request.args, allow_all=True)
+
+    record = get_latest_record(WEATHER, governorate) if governorate != "all" else None
+    condition = describe_condition(record) if record else None
+
+    return {
+        "loc_governorate": governorate,
+        "loc_city": city,
+        "loc_cities": get_cities(governorate),
+        "loc_nearby": nearby_cities(governorate, city),
+        "loc_regions": get_regions(),
+        "loc_region": get_region(governorate) if governorate != "all" else "National view",
+        "loc_all_governorates": get_governorates(),
+        "loc_switched": request.args.get("switched") == "1",
+        "loc_record": record,        # latest reading of the active city
+        "loc_condition": condition,  # its icon + description
+    }
+
+
 @app.route("/")
 def home():
     return render_template("index.html", summary=get_summary())
@@ -41,44 +66,17 @@ def home():
 
 @app.route("/locations")
 def locations():
-    governorate = request.args.get("governorate", "")  # chosen governorate
-
-    # ignore unknown governorates
-    if governorate not in LOCATIONS:
-        governorate = ""
-
-    cities = get_cities(governorate)  # empty until a governorate is chosen
-
-    return render_template(
-        "locations.html",
-        governorates=get_governorates(),
-        selected_governorate=governorate,
-        cities=cities,
-    )
+    governorate, city = resolve_location(request.args)
+    return render_template("locations.html", keep={})
 
 
 @app.route("/current")
 def current():
-    governorate = request.args.get("governorate", "")
-    city = request.args.get("city", "")  # chosen city
+    governorate, city = resolve_location(request.args)
 
-    # ignore unknown governorates
-    if governorate not in LOCATIONS:
-        governorate = ""
-
-    # keep the city only if it belongs to the chosen governorate
-    if city not in get_cities(governorate):
-        city = ""
-
-    record = None
-    condition = None
-    indicators = []
-
-    if governorate:
-        record = get_latest_record(WEATHER, governorate)  # latest day for this city's governorate
-        if record:
-            condition = describe_condition(record)   # text description + icon + theme
-            indicators = get_indicators(record)      # humidity, wind... only if provided
+    record = get_latest_record(WEATHER, governorate)  # latest day of this city's station
+    condition = describe_condition(record) if record else None
+    indicators = get_indicators(record) if record else []
 
     return render_template(
         "current.html",
@@ -87,63 +85,41 @@ def current():
         record=record,
         condition=condition,
         indicators=indicators,
+        keep={},
     )
 
 
 @app.route("/forecast")
 def forecast():
-    governorate = request.args.get("governorate", "")
-    city = request.args.get("city", "")
-    days = request.args.get("days", 7, type=int)  # forecast horizon
+    governorate, city = resolve_location(request.args)
+    days = request.args.get("days", 7, type=int)
 
-    # only future horizons are allowed
     if days not in (3, 5, 7):
         days = 7
 
-    # ignore unknown governorates
-    if governorate not in LOCATIONS:
-        governorate = ""
-
-    # keep the city only if it belongs to the chosen governorate
-    if city not in get_cities(governorate):
-        city = ""
-
-    cities = get_cities(governorate)
-
-    forecast_days = []
-    if governorate:
-        forecast_days = build_forecast(WEATHER, governorate, days)  # tomorrow -> +days
+    # rebuilt on every request, so a new city always means a new forecast
+    forecast_days = build_forecast(WEATHER, governorate, days, city)
 
     return render_template(
         "forecast.html",
-        governorates=get_governorates(),
-        cities=cities,
         governorate=governorate,
         city=city,
         days=days,
         forecast_days=forecast_days,
+        keep={"days": days},
     )
 
 
 @app.route("/weather")
 def weather():
-    governorate = request.args.get("governorate", "all")
-    city = request.args.get("city", "")  # chosen city
+    governorate, city = resolve_location(request.args, allow_all=True)
     season = request.args.get("season", "all")
     month = request.args.get("month", "all")
     page = max(1, request.args.get("page", 1, type=int))
 
-    # ignore unknown governorates
-    if governorate != "all" and governorate not in LOCATIONS:
-        governorate = "all"
-
-    # keep the city only if it belongs to the chosen governorate
-    if city not in get_cities(governorate):
-        city = ""
-
     rows = WEATHER
     if governorate != "all":
-        rows = [r for r in rows if r["governorate"] == governorate]  # city weather = its governorate data
+        rows = [r for r in rows if r["governorate"] == governorate]
     if season != "all":
         rows = [r for r in rows if r["season"] == season]
     if month != "all":
@@ -159,7 +135,7 @@ def weather():
     if governorate != "all":
         params["governorate"] = governorate
     if city:
-        params["city"] = city  # keep city when switching pages
+        params["city"] = city
     if season != "all":
         params["season"] = season
     if month != "all":
@@ -169,11 +145,12 @@ def weather():
         "weather.html",
         page_rows=page_rows,
         summary=get_summary(),
-        selected={"governorate": governorate, "city": city, "season": season, "month": month},
+        selected={"season": season, "month": month},
         filtered_count=total,
         page=page,
         total_pages=total_pages,
         query_string=urlencode(params),
+        keep={"season": season, "month": month},
     )
 
 

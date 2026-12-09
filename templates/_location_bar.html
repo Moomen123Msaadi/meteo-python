@@ -1,0 +1,107 @@
+{% set keep = keep|default({}) %}
+{% set f_season = keep.get('season', 'all') %}   {# filters carried to History #}
+{% set f_month = keep.get('month', 'all') %}
+{% set f_days = keep.get('days', 7) %}           {# horizon carried to Forecast #}
+
+<section class="loc-bar">
+
+    <!-- current city, with its current conditions right inside the header -->
+    <div class="loc-identity {% if loc_switched %}is-switched{% endif %}">
+        <span class="loc-live">Live</span>
+        <span class="loc-caption">Current location</span>
+
+        <div class="loc-name-row">
+            <span class="loc-pin">📍</span>
+            <strong class="loc-name">{{ loc_city or "All Tunisia" }}</strong>
+        </div>
+
+        <span class="loc-rule"></span>
+
+        <span class="loc-sub">
+            {% if loc_governorate != 'all' %}{{ loc_governorate }} Governorate · {% endif %}{{ loc_region }}
+        </span>
+
+        {% if loc_record %}
+        <a class="loc-now" href="{{ url_for('current', governorate=loc_governorate, city=loc_city) }}">
+            <span class="loc-now-icon">{{ loc_condition.icon }}</span>
+            <span class="loc-now-temp">{{ loc_record.temperature_C }}<small>°C</small></span>
+            <span class="loc-now-text">
+                <strong>{{ loc_condition.label }}</strong>
+                <small>Current conditions · {{ loc_record.date }}</small>
+            </span>
+            <span class="loc-now-go">→</span>
+        </a>
+        {% else %}
+        <a class="loc-now loc-now-empty" href="{{ url_for('current') }}">
+            <span class="loc-now-text"><strong>Current conditions</strong><small>Pick a governorate to load them</small></span>
+            <span class="loc-now-go">→</span>
+        </a>
+        {% endif %}
+    </div>
+
+    <!-- one row: region, city, then Load cities -->
+    <form class="loc-form" method="get" action="{{ url_for(request.endpoint) }}">
+        {% for k, v in keep.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+        <input type="hidden" name="switched" value="1">
+
+        <label>Region / Governorate
+            <select name="governorate">
+                {% if loc_governorate == 'all' %}
+                <option value="all" selected>All Tunisia</option>
+                {% endif %}
+                {% for region_name, members in loc_regions.items() %}
+                <optgroup label="{{ region_name }}">
+                    {% for g in members %}
+                    <option value="{{ g }}" {% if g == loc_governorate %}selected{% endif %}>{{ g }}</option>
+                    {% endfor %}
+                </optgroup>
+                {% endfor %}
+            </select>
+        </label>
+
+        <label>City
+            <select name="city" {% if not loc_cities %}disabled{% endif %}>
+                {% if loc_cities %}
+                    {% for c in loc_cities %}
+                    <option value="{{ c }}" {% if c == loc_city %}selected{% endif %}>{{ c }}</option>
+                    {% endfor %}
+                {% else %}
+                    <option>National view</option>
+                {% endif %}
+            </select>
+        </label>
+
+        <button class="btn btn-primary" type="submit">Load cities</button>
+    </form>
+
+    <p class="loc-hint">Changing the region loads its cities and refreshes the weather below.</p>
+
+    <!-- one-click switch, no button needed -->
+    <div class="loc-quick">
+        <span class="loc-quick-label">Quick switch</span>
+        <div class="loc-chips">
+            {% if loc_governorate == 'all' %}
+                {% for g in loc_all_governorates %}
+                <a class="loc-chip" href="{{ url_for(request.endpoint, governorate=g, switched=1, **keep) }}">{{ g }}</a>
+                {% endfor %}
+            {% else %}
+                <a class="loc-chip is-active" href="{{ url_for(request.endpoint, governorate=loc_governorate, city=loc_city, **keep) }}">{{ loc_city }}</a>
+                {% for c in loc_nearby %}
+                <a class="loc-chip" href="{{ url_for(request.endpoint, governorate=loc_governorate, city=c, switched=1, **keep) }}">{{ c }}</a>
+                {% endfor %}
+                {% if request.endpoint == 'weather' %}
+                <a class="loc-chip loc-chip-all" href="{{ url_for('weather', governorate='all', **keep) }}">All Tunisia</a>
+                {% endif %}
+            {% endif %}
+        </div>
+    </div>
+
+    <nav class="loc-tabs">
+        <a class="loc-tab {% if request.endpoint == 'forecast' %}is-active{% endif %}"
+           href="{{ url_for('forecast', governorate=loc_governorate, city=loc_city, days=f_days) }}">7-day forecast</a>
+        <a class="loc-tab {% if request.endpoint == 'weather' %}is-active{% endif %}"
+           href="{{ url_for('weather', governorate=loc_governorate, city=loc_city, season=f_season, month=f_month) }}">History</a>
+        <a class="loc-tab loc-tab-picker" href="{{ url_for('locations', governorate=loc_governorate, city=loc_city) }}">Browse all cities</a>
+    </nav>
+
+</section>
