@@ -1,0 +1,169 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard — {{ city }}{% endblock %}
+
+{% block head %}
+<link rel="stylesheet" href="{{ url_for('static', filename='dashboard.css') }}">
+{% endblock %}
+
+{% block content %}
+
+<div class="page-header">
+    <h1>Weather Dashboard</h1>
+    <p>Current conditions, the coming week and active alerts for one location, in three sections.</p>
+</div>
+
+{% include "_location_bar.html" %}
+
+<nav class="dash-jump">
+    <a href="#section-current"><span class="dj-dot dj-current"></span>01 · Current</a>
+    <a href="#section-forecast"><span class="dj-dot dj-forecast"></span>02 · Forecast</a>
+    <a href="#section-alerts"><span class="dj-dot dj-alerts"></span>03 · Alerts
+        {% if active %}<span class="dj-count">{{ active|length }}</span>{% endif %}
+    </a>
+</nav>
+
+<section class="dash-section dash-current" id="section-current">
+    <header class="dash-section-head">
+        <span class="dash-num">01</span>
+        <span class="dash-titles">
+            <h2>Current conditions</h2>
+            <p>Latest available reading for {{ city }}</p>
+        </span>
+        <span class="dash-units">°C · % · km/h</span>
+    </header>
+
+    <div class="dash-body">
+        {% if record %}
+        <div class="cur-hero cur-{{ condition.theme }}">
+            <div class="cur-hero-left">
+                <span class="cur-place">{{ city }}</span>
+                <span class="cur-station">{{ governorate }} Governorate · {{ loc_region }}</span>
+                <span class="cur-date"><time datetime="{{ record.date }}">{{ record.date|longdate }}</time></span>
+                <span class="badge badge-{{ record.season|lower }}">{{ record.season }}</span>
+            </div>
+            <div class="cur-hero-right">
+                <span class="cur-icon">{{ condition.icon }}</span>
+                <span class="cur-temp">{{ record.temperature_C }}<span class="cur-unit">°C</span></span>
+                <span class="cur-desc">{{ condition.label }}</span>
+            </div>
+        </div>
+
+        <div class="cur-tiles">
+            {% for i in indicators %}
+            <div class="cur-tile">
+                <span class="cur-tile-icon">{{ i.icon }}</span>
+                <span class="cur-tile-value">{{ i.value }}<small>{{ i.unit }}</small></span>
+                <span class="cur-tile-label">{{ i.label }}</span>
+            </div>
+            {% endfor %}
+        </div>
+
+        <p class="dash-note">
+            “Current” is the most recent day in the dataset.
+            <a href="{{ url_for('current', governorate=governorate, city=city) }}">Open the current page →</a>
+        </p>
+        {% else %}
+        <p class="dash-empty">No reading available for this governorate.</p>
+        {% endif %}
+    </div>
+</section>
+
+<section class="dash-section dash-forecast" id="section-forecast">
+    <header class="dash-section-head">
+        <span class="dash-num">02</span>
+        <span class="dash-titles">
+            <h2>7-day forecast</h2>
+            <p>
+                {% if forecast_days %}
+                {{ forecast_days[0].date|shortdate }} → {{ forecast_days[-1].date|shortdate }} · {{ city }}
+                {% else %}Upcoming days for {{ city }}{% endif %}
+            </p>
+        </span>
+        <span class="dash-units">Min / Max °C</span>
+    </header>
+
+    <div class="dash-body">
+        {% if forecast_days %}
+        <div class="fc-strip">
+            {% for d in forecast_days %}
+            <article class="fc-card fcc-{{ d.condition.theme }}">
+                <span class="fc-card-dow">{{ d.date|dow }}</span>
+                <time class="fc-card-date" datetime="{{ d.date }}">{{ d.date|shortdate }}</time>
+                <span class="fc-card-icon">{{ d.condition.icon }}</span>
+                <span class="fc-card-desc">{{ d.condition.label }}</span>
+                <span class="fc-card-minmax">
+                    <span class="fc-lo">↓ {{ d.temp_min_C }} °C</span>
+                    <span class="fc-hi">↑ {{ d.temp_max_C }} °C</span>
+                </span>
+                <span class="fc-card-foot">
+                    {% for i in d.indicators %}<span>{{ i.icon }} {{ i.value }} {{ i.unit }}</span>{% endfor %}
+                </span>
+            </article>
+            {% endfor %}
+        </div>
+        <p class="dash-note">
+            Prototype estimates, rebuilt on every location change.
+            <a href="{{ url_for('forecast', governorate=governorate, city=city) }}">Open the forecast →</a>
+        </p>
+        {% else %}
+        <p class="dash-empty">No forecast available for this governorate.</p>
+        {% endif %}
+    </div>
+</section>
+
+<section class="dash-section dash-alerts {% if active %}is-{{ top }}{% else %}is-clear{% endif %}" id="section-alerts">
+    <header class="dash-section-head">
+        <span class="dash-num">03</span>
+        <span class="dash-titles">
+            <h2>Weather alerts {% if active %}<span class="dash-beacon"></span>{% endif %}</h2>
+            <p>
+                {% if active %}{{ active|length }} threshold{{ 's' if active|length > 1 else '' }} exceeded for {{ city }}
+                {% else %}No threshold exceeded for {{ city }}{% endif %}
+            </p>
+        </span>
+        <span class="dash-units">°C · km/h · % · mm</span>
+    </header>
+
+    <div class="dash-body">
+        {% if active %}
+        <div class="al-grid">
+            {% for a in active %}
+            <article class="al-card al-{{ a.severity }}">
+                <header>
+                    <span class="al-icon">{{ a.icon }}</span>
+                    <span class="al-titles">
+                        <strong>{{ a.label }}</strong>
+                        <small>{{ a.phenomenon }}</small>
+                    </span>
+                    <span class="al-sev">{{ a.severity_label }}</span>
+                </header>
+                <div class="al-readout">
+                    <span class="al-value">{{ a.value }}<small>{{ a.unit }}</small></span>
+                    <span class="al-limit">
+                        threshold {{ a.op }} {{ a.limit }} {{ a.unit }}
+                        <strong>+{{ a.margin }} {{ a.unit }} over</strong>
+                    </span>
+                </div>
+                <p class="al-advice">{{ a.advice }}</p>
+            </article>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="al-clear">
+            <span class="al-clear-icon">✅</span>
+            <div>
+                <strong>No active alert for {{ city }}</strong>
+                <p>None of the {{ monitored }} monitored thresholds is exceeded right now.</p>
+            </div>
+        </div>
+        {% endif %}
+
+        <p class="dash-note">
+            {{ monitored }} rules monitored.
+            <a href="{{ url_for('alerts', governorate=governorate, city=city, **keep) }}">Adjust thresholds →</a>
+        </p>
+    </div>
+</section>
+
+{% endblock %}

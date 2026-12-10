@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Data console — Tunisia Weather{% endblock %}
+
+{% block content %}
+
+<section class="dc-hero is-{{ meta.source }}">
+    <div class="dc-hero-main">
+        <span class="dc-eyebrow">Data console</span>
+        <h1>{{ 'JSON file loaded' if meta.source == 'file' else 'Seeded dataset active' }}</h1>
+        <p class="dc-path">{{ meta.file or 'Generated in memory from the governorate catalogue' }}</p>
+    </div>
+    <div class="dc-hero-actions">
+        <a class="dc-btn dc-btn-primary" href="{{ url_for('data_status', reload=1) }}">↻ Reload from disk</a>
+        <a class="dc-btn" href="{{ url_for('dashboard') }}">Open dashboard →</a>
+    </div>
+</section>
+
+{% if reloaded %}
+<p class="dc-flash">✓ Source re-read and every governorate re-bound.</p>
+{% endif %}
+
+<section class="dc-tiles">
+    <div class="dc-tile"><span class="dc-tile-value">{{ meta.records }}</span><span class="dc-tile-label">Records loaded</span></div>
+    <div class="dc-tile"><span class="dc-tile-value">{{ total_governorates }}</span><span class="dc-tile-label">Governorates in data</span></div>
+    <div class="dc-tile"><span class="dc-tile-value">{{ total_cities }}</span><span class="dc-tile-label">Selectable cities</span></div>
+    <div class="dc-tile"><span class="dc-tile-value">{{ meta.skipped }}</span><span class="dc-tile-label">Rows skipped</span></div>
+    <div class="dc-tile dc-tile-wide">
+        <span class="dc-tile-value dc-tile-small">{{ meta.date_from|shortdate }} → {{ meta.date_to|shortdate }}</span>
+        <span class="dc-tile-label">Coverage window</span>
+    </div>
+</section>
+
+{% if meta.issues %}
+<section class="dc-panel">
+    <h2>Load log</h2>
+    <ul class="dc-log">
+        {% for issue in meta.issues %}<li>{{ issue }}</li>{% endfor %}
+    </ul>
+</section>
+{% endif %}
+
+<section class="dc-panel">
+    <div class="dc-panel-head">
+        <div>
+            <h2>Governorate coverage</h2>
+            <p>{{ stats|length }} of {{ total_governorates }} shown · every name below returns rows</p>
+        </div>
+        <form class="dc-search" method="get" action="{{ url_for('data_status') }}">
+            <input type="hidden" name="sort" value="{{ sort }}">
+            <input type="search" name="q" value="{{ query }}" placeholder="Filter by name or region">
+            <button class="dc-btn dc-btn-primary" type="submit">Filter</button>
+            {% if query %}<a class="dc-btn" href="{{ url_for('data_status', sort=sort) }}">Clear</a>{% endif %}
+        </form>
+    </div>
+
+    <div class="dc-sort">
+        <span>Sort</span>
+        <a class="{% if sort == 'name' %}is-on{% endif %}" href="{{ url_for('data_status', q=query, sort='name') }}">Name</a>
+        <a class="{% if sort == 'region' %}is-on{% endif %}" href="{{ url_for('data_status', q=query, sort='region') }}">Region</a>
+        <a class="{% if sort == 'records' %}is-on{% endif %}" href="{{ url_for('data_status', q=query, sort='records') }}">Records</a>
+        <a class="{% if sort == 'avg' %}is-on{% endif %}" href="{{ url_for('data_status', q=query, sort='avg') }}">Avg temp</a>
+    </div>
+
+    <div class="dc-table-wrap">
+        <table class="dc-table">
+            <thead>
+                <tr>
+                    <th>Governorate</th><th>Region</th><th>Rows</th><th>Year coverage</th>
+                    <th>First</th><th>Last</th><th>Avg</th><th>Min / Max</th><th>Cities</th><th>Match</th><th></th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in stats %}
+                <tr>
+                    <td class="dc-name">{{ s.name }}</td>
+                    <td>{{ s.region }}</td>
+                    <td class="dc-num">{{ s.records }}</td>
+                    <td>
+                        <span class="dc-bar"><span class="dc-bar-fill" style="width: {{ s.coverage }}%;"></span></span>
+                        <span class="dc-bar-num">{{ s.coverage }}%</span>
+                    </td>
+                    <td>{{ s.first|shortdate }}</td>
+                    <td>{{ s.last|shortdate }}</td>
+                    <td class="dc-num dc-hot">{{ s.avg }} °C</td>
+                    <td class="dc-num">{{ s.low }} / {{ s.high }} °C</td>
+                    <td class="dc-num">{{ s.cities }}</td>
+                    <td>
+                        {% if s.matched %}<span class="dc-tag dc-ok">catalogue</span>
+                        {% else %}<span class="dc-tag dc-warn">data only</span>{% endif %}
+                    </td>
+                    <td><a class="dc-open" href="{{ url_for('dashboard', governorate=s.name) }}">Open →</a></td>
+                </tr>
+                {% else %}
+                <tr><td class="dc-empty" colspan="11">No governorate matches “{{ query }}”.</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section class="dc-grid">
+    <div class="dc-panel">
+        <h2>Name matching</h2>
+        <p class="dc-sub">Catalogue {{ catalogue_size }} entries · data {{ total_governorates }} names</p>
+        <div class="dc-chips">
+            {% for m in match_report %}
+            <span class="dc-chip {% if m.matched %}is-ok{% else %}is-warn{% endif %}">
+                {{ m.name }}{% if m.matched and m.canonical != m.name %} <small>→ {{ m.canonical }}</small>{% endif %}
+            </span>
+            {% endfor %}
+        </div>
+        {% if missing_catalogue %}
+        <p class="dc-sub dc-mt">Catalogue names with no rows in the source:</p>
+        <div class="dc-chips">
+            {% for name in missing_catalogue %}<span class="dc-chip is-off">{{ name }}</span>{% endfor %}
+        </div>
+        {% else %}
+        <p class="dc-ok-note">✓ Every catalogue governorate has data.</p>
+        {% endif %}
+    </div>
+
+    <div class="dc-panel">
+        <h2>Fields present</h2>
+        <p class="dc-sub">Indicators are only displayed when their field exists.</p>
+        <div class="dc-chips">
+            {% for f in meta.fields %}<span class="dc-chip is-field">{{ f }}</span>{% endfor %}
+        </div>
+        <h2 class="dc-mt">Files searched</h2>
+        <ul class="dc-files">
+            {% for t in meta.tried %}<li>{{ t }}</li>{% endfor %}
+        </ul>
+    </div>
+</section>
+
+{% endblock %}

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Forecast — {{ loc_city }}{% endblock %}
+{% block title %}Forecast — {{ city }}{% endblock %}
 
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='forecast.css') }}">
@@ -15,99 +15,55 @@
 
 {% include "_location_bar.html" %}
 
-{% if forecast_days %}
+<form class="filters" method="get" action="{{ url_for('forecast') }}">
+    <input type="hidden" name="governorate" value="{{ governorate }}">
+    <input type="hidden" name="city" value="{{ city }}">
+    <label>Days
+        <select name="days">
+            <option value="3" {% if days == 3 %}selected{% endif %}>Next 3 days</option>
+            <option value="5" {% if days == 5 %}selected{% endif %}>Next 5 days</option>
+            <option value="7" {% if days == 7 %}selected{% endif %}>Next 7 days</option>
+        </select>
+    </label>
+    <button class="btn btn-primary" type="submit">View forecast</button>
+</form>
 
+{% if forecast_days %}
 <section class="forecast-hero">
     <div>
         <h2>{{ city }}</h2>
-        <p>
-            {{ governorate }} Governorate — {{ forecast_days[0].date }} → {{ forecast_days[-1].date }}
-            · next {{ days }} days
-        </p>
+        <p>{{ governorate }} Governorate — {{ forecast_days[0].date|shortdate }} → {{ forecast_days[-1].date|shortdate }} · next {{ days }} days</p>
     </div>
     <span class="forecast-hero-icon">🔭</span>
-</section>
-
-<section class="trend">
-    {% if forecast_days[0].range_mode %}
-
-    <h3>Min–max temperature range (°C)</h3>
-    <div class="trend-chart">
-        {% for d in forecast_days %}
-        <div class="trend-col">
-            <span class="trend-value">{{ d.temp_max_C }}°</span>
-            <div class="trend-track">
-                <div class="range-bar bar-{{ d.condition.theme }}"
-                     style="bottom: {{ d.range_bottom }}%; height: {{ d.range_height }}%;"
-                     title="Min {{ d.temp_min_C }} °C — Max {{ d.temp_max_C }} °C">
-                    <span class="mean-dot" style="bottom: {{ d.mean_pos }}%;" title="Mean {{ d.temperature_C }} °C"></span>
-                </div>
-            </div>
-            <span class="trend-min">{{ d.temp_min_C }}°</span>
-            <span class="trend-day">{{ d.dayOfWeek[:3] }}</span>
-        </div>
-        {% endfor %}
-    </div>
-    <p class="trend-legend"><span class="legend-dot"></span> mean temperature · bar = min → max</p>
-
-    {% else %}
-
-    <h3>Mean temperature trend (°C)</h3>
-    <div class="trend-chart">
-        {% for d in forecast_days %}
-        <div class="trend-col">
-            <span class="trend-value">{{ d.temperature_C }}°</span>
-            <div class="trend-track">
-                <div class="trend-bar bar-{{ d.condition.theme }}" style="height: {{ d.bar }}%;"></div>
-            </div>
-            <span class="trend-day">{{ d.dayOfWeek[:3] }}</span>
-        </div>
-        {% endfor %}
-    </div>
-    <p class="trend-legend">Showing the estimated mean temperature.</p>
-
-    {% endif %}
 </section>
 
 <section class="forecast-grid">
     {% for d in forecast_days %}
     <article class="day-card day-{{ d.condition.theme }}">
         <header>
-            <span class="day-name">{{ d.dayOfWeek }}</span>
-            <span class="day-date">{{ d.date }}</span>
+            <span class="day-name">{{ d.date|dow }}</span>
+            <span class="day-date">{{ d.date|shortdate }}</span>
         </header>
         <span class="day-icon">{{ d.condition.icon }}</span>
-        <span class="day-temp" title="Mean temperature">{{ d.temperature_C }}<span class="day-unit">°C</span></span>
+        <span class="day-temp">{{ d.temperature_C }}<span class="day-unit">°C</span></span>
         <span class="day-temp-caption">mean</span>
 
         <div class="day-minmax">
             <span class="mm mm-min">
                 <span class="mm-label">↓ Min</span>
-                {% if d.temp_min_C is not none %}
                 <span class="mm-value">{{ d.temp_min_C }} °C</span>
-                {% else %}
-                <span class="mm-na" title="Not provided by the data source">— °C</span>
-                {% endif %}
             </span>
             <span class="mm mm-max">
                 <span class="mm-label">↑ Max</span>
-                {% if d.temp_max_C is not none %}
                 <span class="mm-value">{{ d.temp_max_C }} °C</span>
-                {% else %}
-                <span class="mm-na" title="Not provided by the data source">— °C</span>
-                {% endif %}
             </span>
         </div>
-        {% if d.demo_minmax %}
-        <span class="day-temp-caption">demo values</span>
-        {% endif %}
+        {% if d.demo_minmax %}<span class="day-temp-caption">demo values</span>{% endif %}
 
         <span class="day-desc">{{ d.condition.label }}</span>
         <span class="badge badge-{{ d.season|lower }}">{{ d.season }}</span>
         <footer>
-            {% for i in d.indicators %}
-            <span>{{ i.icon }} {{ i.value }} {{ i.unit }}</span>
-            {% endfor %}
+            {% for i in d.indicators %}<span>{{ i.icon }} {{ i.value }} {{ i.unit }}</span>{% endfor %}
         </footer>
     </article>
     {% endfor %}
@@ -115,16 +71,13 @@
 
 <p class="forecast-note">
     Forecast for <strong>{{ city }}</strong>, rebuilt from the {{ governorate }} station series on every location change.
-    Mean, humidity and wind are prototype estimates; min/max are hardcoded demo values. Only upcoming days are shown.
+    Only upcoming days are shown.
 </p>
-
 {% else %}
-
 <section class="hero">
     <h1>No data available</h1>
-    <p class="hero-sub">No records were found for this governorate. Pick another location above.</p>
+    <p class="hero-sub">No forecast can be built for this governorate.</p>
 </section>
-
 {% endif %}
 
 {% endblock %}

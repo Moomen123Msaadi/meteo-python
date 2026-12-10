@@ -5,18 +5,14 @@
 
 <section class="loc-bar">
 
-    <!-- current city, with its current conditions inside the header -->
     <div class="loc-identity {% if loc_switched %}is-switched{% endif %}">
         <span class="loc-live">Live</span>
         <span class="loc-caption">Current location</span>
-
         <div class="loc-name-row">
             <span class="loc-pin">📍</span>
             <strong class="loc-name">{{ loc_city or "All Tunisia" }}</strong>
         </div>
-
         <span class="loc-rule"></span>
-
         <span class="loc-sub">
             {% if loc_governorate != 'all' %}{{ loc_governorate }} Governorate · {% endif %}{{ loc_region }}
         </span>
@@ -27,26 +23,20 @@
             <span class="loc-now-temp">{{ loc_record.temperature_C }}<small>°C</small></span>
             <span class="loc-now-text">
                 <strong>{{ loc_condition.label }}</strong>
-                <small>Current conditions · {{ loc_record.date }}</small>
+                <small>{{ loc_record.date|longdate }}</small>
             </span>
-            <span class="loc-now-go">→</span>
-        </a>
-        {% else %}
-        <a class="loc-now loc-now-empty" href="{{ url_for('current') }}">
-            <span class="loc-now-text"><strong>Current conditions</strong><small>Pick a governorate to load them</small></span>
             <span class="loc-now-go">→</span>
         </a>
         {% endif %}
     </div>
 
-    <!-- alert state of the selected city, refreshed with every request -->
     {% if loc_alert_count %}
     <a class="loc-alert-strip is-{{ loc_alert_top }}" href="{{ url_for('alerts', governorate=loc_governorate, city=loc_city, **keep) }}">
         <span class="loc-alert-pulse"></span>
         <span class="loc-alert-body">
             <strong>{{ loc_alert_count }} active alert{{ 's' if loc_alert_count > 1 else '' }} for {{ loc_city }}</strong>
             <span class="loc-alert-list">
-                {% for a in loc_alerts %}{{ a.icon }} {{ a.label }} {{ a.value }} {{ a.unit }}{% if not loop.last %} · {% endif %}{% endfor %}
+                {% for a in loc_alerts %}{{ a.icon }} {{ a.label }}{% if not loop.last %} · {% endif %}{% endfor %}
             </span>
         </span>
         <span class="loc-alert-go">View →</span>
@@ -62,16 +52,13 @@
     </a>
     {% endif %}
 
-    <!-- one row: region, city, then Load cities -->
+    <!-- STEP 1: choose the region / governorate and commit it -->
     <form class="loc-form" method="get" action="{{ url_for(request.endpoint) }}">
         {% for k, v in keep.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
         <input type="hidden" name="switched" value="1">
-
         <label>Region / Governorate
             <select name="governorate">
-                {% if loc_governorate == 'all' %}
-                <option value="all" selected>All Tunisia</option>
-                {% endif %}
+                {% if loc_governorate == 'all' %}<option value="all" selected>All Tunisia</option>{% endif %}
                 {% for region_name, members in loc_regions.items() %}
                 <optgroup label="{{ region_name }}">
                     {% for g in members %}
@@ -81,23 +68,24 @@
                 {% endfor %}
             </select>
         </label>
-
-        <label>City
-            <select name="city" {% if not loc_cities %}disabled{% endif %}>
-                {% if loc_cities %}
-                    {% for c in loc_cities %}
-                    <option value="{{ c }}" {% if c == loc_city %}selected{% endif %}>{{ c }}</option>
-                    {% endfor %}
-                {% else %}
-                    <option>National view</option>
-                {% endif %}
-            </select>
-        </label>
-
         <button class="btn btn-primary" type="submit">Load cities</button>
     </form>
 
-    <p class="loc-hint">Changing the region loads its cities and refreshes the weather below.</p>
+    <!-- STEP 2: city list is rebuilt for the governorate committed above -->
+    {% if loc_governorate != 'all' and loc_cities %}
+    <form class="loc-form" method="get" action="{{ url_for(request.endpoint) }}">
+        {% for k, v in keep.items() %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+        <input type="hidden" name="governorate" value="{{ loc_governorate }}">
+        <label>City
+            <select name="city">
+                {% for c in loc_cities %}
+                <option value="{{ c }}" {% if c == loc_city %}selected{% endif %}>{{ c }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button class="btn btn-primary" type="submit">Apply city</button>
+    </form>
+    {% endif %}
 
     <div class="loc-quick">
         <span class="loc-quick-label">Quick switch</span>
@@ -122,7 +110,7 @@
         <a class="loc-tab {% if request.endpoint == 'forecast' %}is-active{% endif %}"
            href="{{ url_for('forecast', governorate=loc_governorate, city=loc_city, days=f_days) }}">7-day forecast</a>
         <a class="loc-tab {% if request.endpoint == 'alerts' %}is-active{% endif %}"
-           href="{{ url_for('alerts', governorate=loc_governorate, city=loc_city, **keep) }}">Alerts &amp; thresholds</a>
+           href="{{ url_for('alerts', governorate=loc_governorate, city=loc_city, **keep) }}">Alerts</a>
         <a class="loc-tab {% if request.endpoint == 'weather' %}is-active{% endif %}"
            href="{{ url_for('weather', governorate=loc_governorate, city=loc_city, season=f_season, month=f_month) }}">History</a>
         <a class="loc-tab loc-tab-picker" href="{{ url_for('locations', governorate=loc_governorate, city=loc_city) }}">Browse all cities</a>

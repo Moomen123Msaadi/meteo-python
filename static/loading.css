@@ -1,0 +1,37 @@
+.load-signal { position: fixed; top: 0; left: 0; right: 0; z-index: 90; pointer-events: none; opacity: 0; visibility: hidden; }
+.load-bar { height: 3px; width: 100%; overflow: hidden; background: rgb(14 165 233 / 0.12); }
+.load-bar span { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #0ea5e9, #22d3ee 45%, #fbbf24); box-shadow: 0 0 12px rgb(14 165 233 / 0.85); }
+
+body:has(button[type="submit"]:focus) .load-signal,
+body:has(.nav-links a:focus) .load-signal,
+body:has(.loc-chip:focus) .load-signal,
+body:has(.loc-tab:focus) .load-signal,
+body:has(.city-card:focus) .load-signal,
+body:has(.dash-jump a:focus) .load-signal,
+body:has(.pagination a:focus) .load-signal {
+    animation: loadLife 2.2s ease forwards;
+}
+body:has(button[type="submit"]:focus) .load-bar span,
+body:has(.nav-links a:focus) .load-bar span,
+body:has(.loc-chip:focus) .load-bar span,
+body:has(.loc-tab:focus) .load-bar span,
+body:has(.city-card:focus) .load-bar span,
+body:has(.dash-jump a:focus) .load-bar span,
+body:has(.pagination a:focus) .load-bar span {
+    animation: loadSweep 2.2s cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+}
+
+@keyframes loadLife { 0% { opacity: 0; visibility: visible; } 8% { opacity: 1; } 86% { opacity: 1; visibility: visible; } 100% { opacity: 0; visibility: hidden; } }
+@keyframes loadSweep { 0% { width: 0; } 30% { width: 52%; } 65% { width: 81%; } 100% { width: 96%; } }
+
+button[type="submit"]:focus { position: relative; overflow: hidden; }
+button[type="submit"]:focus::after {
+    content: ""; position: absolute; top: 0; bottom: 0; width: 45%;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.5), transparent);
+    animation: sheen 1s linear infinite;
+}
+@keyframes sheen { from { left: -50%; } to { left: 105%; } }
+
+@media (prefers-reduced-motion: reduce) {
+    button[type="submit"]:focus::after { animation: none; }
+}

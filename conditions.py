@@ -1,23 +1,35 @@
-# Logic for the "current conditions" page.
-# "Current" = the latest available record in the 2024 JSON for the chosen governorate.
+# Current conditions from the latest available record.
+
+
+def latest_of(rows):
+    # rows are already ordered by date at load time
+    return rows[-1] if rows else None
 
 
 def get_latest_record(weather, governorate):
-    # keep only the rows of this governorate
-    rows = [r for r in weather if r["governorate"] == governorate]
+    # kept for direct filtering when no index is available
+    rows = [r for r in weather if r.get("governorate") == governorate]
     if not rows:
         return None
-    # ISO dates sort correctly as text, so max() gives the most recent day
     return max(rows, key=lambda r: r["date"])
 
 
-def describe_condition(record):
-    # build a weather description from the values the source provides
-    temp = record["temperature_C"]
-    humidity = record.get("humidity_percent", 0)
-    wind = record.get("wind_kmh", 0)
+def number(record, key, fallback=0.0):
+    # a missing measurement never becomes a fake number in the description
+    value = record.get(key)
+    if value is None:
+        return fallback
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return fallback
 
-    # extreme situations first, then milder ones
+
+def describe_condition(record):
+    temp = number(record, "temperature_C")
+    humidity = number(record, "humidity_percent")
+    wind = number(record, "wind_kmh")
+
     if temp >= 35:
         return {"label": "Very hot and dry", "icon": "🔥", "theme": "hot"}
     if temp <= 5:
@@ -37,7 +49,6 @@ def describe_condition(record):
     return {"label": "Mild and clear", "icon": "☀️", "theme": "clear"}
 
 
-# indicator key in the JSON -> label, unit, icon
 INDICATORS = [
     ("humidity_percent", "Humidity", "%", "💧"),
     ("wind_kmh", "Wind speed", "km/h", "💨"),
@@ -49,6 +60,6 @@ INDICATORS = [
 def get_indicators(record):
     result = []
     for key, label, unit, icon in INDICATORS:
-        if key in record:  # show an indicator ONLY if the source provides it
+        if record.get(key) is not None:  # only what the source really provides
             result.append({"label": label, "value": record[key], "unit": unit, "icon": icon})
     return result
