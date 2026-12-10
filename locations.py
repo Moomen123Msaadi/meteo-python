@@ -39,9 +39,9 @@ REGIONS = {
     "Sud-Ouest":    ["Gafsa", "Tozeur", "Kebili"],
 }
 
-# the app always opens on a real location, never on an empty state
-DEFAULT_GOVERNORATE = "Tunis"
-DEFAULT_CITY = "Tunis"
+# the app opens on Gabès
+DEFAULT_GOVERNORATE = "Gabes"
+DEFAULT_CITY = "Gabes"
 
 
 def get_governorates():

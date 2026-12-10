@@ -10,6 +10,9 @@ from locations import (
 )
 from conditions import get_latest_record, describe_condition, get_indicators
 from forecast import build_forecast
+from alerts import (
+    RULES, parse_thresholds, threshold_params, evaluate, active_alerts, top_severity,
+)
 
 app = Flask(__name__)
 
@@ -39,11 +42,14 @@ def get_summary():
 
 @app.context_processor
 def inject_location():
-    # the active location and its current conditions reach every template
+    # location, current reading and its alerts reach every template
     governorate, city = resolve_location(request.args, allow_all=True)
 
     record = get_latest_record(WEATHER, governorate) if governorate != "all" else None
     condition = describe_condition(record) if record else None
+
+    thresholds = parse_thresholds(request.args)          # recomputed on every request
+    hits = active_alerts(evaluate(record, thresholds))   # so a new city means new alerts
 
     return {
         "loc_governorate": governorate,
@@ -54,8 +60,11 @@ def inject_location():
         "loc_region": get_region(governorate) if governorate != "all" else "National view",
         "loc_all_governorates": get_governorates(),
         "loc_switched": request.args.get("switched") == "1",
-        "loc_record": record,        # latest reading of the active city
-        "loc_condition": condition,  # its icon + description
+        "loc_record": record,
+        "loc_condition": condition,
+        "loc_alerts": hits,
+        "loc_alert_count": len(hits),
+        "loc_alert_top": top_severity(hits),
     }
 
 
@@ -74,7 +83,7 @@ def locations():
 def current():
     governorate, city = resolve_location(request.args)
 
-    record = get_latest_record(WEATHER, governorate)  # latest day of this city's station
+    record = get_latest_record(WEATHER, governorate)
     condition = describe_condition(record) if record else None
     indicators = get_indicators(record) if record else []
 
@@ -97,7 +106,6 @@ def forecast():
     if days not in (3, 5, 7):
         days = 7
 
-    # rebuilt on every request, so a new city always means a new forecast
     forecast_days = build_forecast(WEATHER, governorate, days, city)
 
     return render_template(
@@ -107,6 +115,41 @@ def forecast():
         days=days,
         forecast_days=forecast_days,
         keep={"days": days},
+    )
+
+
+@app.route("/alerts")
+def alerts():
+    governorate, city = resolve_location(request.args)
+    thresholds = parse_thresholds(request.args)
+
+    record = get_latest_record(WEATHER, governorate)   # latest available reading
+    results = evaluate(record, thresholds)             # one line per monitored rule
+    hits = active_alerts(results)
+
+    # same engine applied to the coming days
+    watch = []
+    for day in build_forecast(WEATHER, governorate, 7, city):
+        day_hits = active_alerts(evaluate(day, thresholds))
+        if day_hits:
+            watch.append({"date": day["date"], "dayOfWeek": day["dayOfWeek"], "hits": day_hits})
+
+    monitored = len([r for r in results if r["enabled"]])
+    missing = len([r for r in results if r["status"] == "no-data"])
+
+    return render_template(
+        "alerts.html",
+        governorate=governorate,
+        city=city,
+        record=record,
+        results=results,
+        active=hits,
+        top=top_severity(hits),
+        watch=watch,
+        monitored=monitored,
+        missing=missing,
+        rules=RULES,
+        keep=threshold_params(thresholds),  # configuration survives a location change
     )
 
 
@@ -156,4 +199,3 @@ def weather():
 
 if __name__ == "__main__":
     app.run(debug=True, port=5000)
-    #app mise a jour
