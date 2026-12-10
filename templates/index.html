@@ -26,8 +26,9 @@
     </p>
 
     <div class="hero-actions">
-        <a class="btn btn-primary" href="{{ url_for('current', governorate=loc_governorate, city=loc_city) }}">Current weather →</a>
+        <a class="btn btn-primary" href="{{ url_for('dashboard', governorate=loc_governorate, city=loc_city) }}">Open dashboard →</a>
         <a class="btn btn-ghost" href="{{ url_for('forecast', governorate=loc_governorate, city=loc_city) }}">7-day forecast</a>
+        <a class="btn btn-ghost" href="{{ url_for('alerts', governorate=loc_governorate, city=loc_city) }}">Alerts</a>
         <a class="btn btn-ghost" href="{{ url_for('weather', governorate=loc_governorate, city=loc_city) }}">Weather data</a>
     </div>
 </section>

@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Current Conditions — {{ loc_city }}{% endblock %}
+{% block title %}Current — {{ city }}{% endblock %}
 
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='current.css') }}">
@@ -16,23 +16,17 @@
 {% include "_location_bar.html" %}
 
 {% if record %}
-
 <section class="current-card current-{{ condition.theme }}">
-    <span class="cloud cloud-1"></span>
-    <span class="cloud cloud-2"></span>
-
     <div class="current-main">
         <div class="current-place">
             <h2>{{ city }}</h2>
-            <p class="current-meta">{{ governorate }} Governorate — {{ record.dayOfWeek }}, {{ record.date }}</p>
+            <p class="current-meta">{{ governorate }} Governorate — {{ record.date|longdate }}</p>
             <span class="badge badge-{{ record.season|lower }}">{{ record.season }}</span>
         </div>
-
         <div class="current-temp">
             <span class="current-icon">{{ condition.icon }}</span>
             <span class="current-value">{{ record.temperature_C }}<span class="current-unit">°C</span></span>
         </div>
-
         <p class="current-desc">{{ condition.label }}</p>
     </div>
 </section>
@@ -48,17 +42,13 @@
 </section>
 
 <p class="current-note">
-    Current = latest available record ({{ record.date }}) from the {{ governorate }} station, which serves {{ city }}.
-    Indicators appear only when provided by the data source.
+    Current = latest available record ({{ record.date|shortdate }}) from the {{ governorate }} station.
 </p>
-
 {% else %}
-
 <section class="hero">
     <h1>No data available</h1>
     <p class="hero-sub">No records were found for this governorate. Pick another location above.</p>
 </section>
-
 {% endif %}
 
 {% endblock %}

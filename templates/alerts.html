@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Alerts — {{ loc_city }}{% endblock %}
+{% block title %}Alerts — {{ city }}{% endblock %}
 
 {% block head %}
 <link rel="stylesheet" href="{{ url_for('static', filename='alerts.css') }}">
@@ -15,28 +15,13 @@
 
 {% include "_location_bar.html" %}
 
-<!-- overall state of the city -->
-{% if not record %}
-<section class="alert-hero is-nodata">
-    <span class="alert-hero-icon">🛰️</span>
-    <div class="alert-hero-body">
-        <span class="alert-hero-caption">{{ city }} · {{ governorate }}</span>
-        <h2>No data available</h2>
-        <p>No records were found for this governorate, so no threshold can be compared. Nothing is flagged.</p>
-    </div>
-</section>
-{% elif active %}
+{% if active %}
 <section class="alert-hero is-{{ top }}">
-    <span class="alert-hero-beacon"></span>
     <span class="alert-hero-icon">{{ active[0].icon }}</span>
     <div class="alert-hero-body">
-        <span class="alert-hero-caption">{{ city }} · measured {{ record.date }}</span>
+        <span class="alert-hero-caption">{{ city }} · measured {{ record.date|shortdate if record else '—' }}</span>
         <h2>{{ active|length }} active alert{{ 's' if active|length > 1 else '' }}</h2>
-        <p>
-            {% if top == 'danger' %}Dangerous conditions detected — act on the advice below.
-            {% elif top == 'warning' %}Warning conditions detected — stay attentive.
-            {% else %}Conditions to watch — no immediate danger.{% endif %}
-        </p>
+        <p>{% if top == 'danger' %}Dangerous conditions detected.{% elif top == 'warning' %}Warning conditions detected.{% else %}Conditions to watch.{% endif %}</p>
     </div>
     <span class="alert-hero-count">{{ active|length }}</span>
 </section>
@@ -44,14 +29,13 @@
 <section class="alert-hero is-clear">
     <span class="alert-hero-icon">✅</span>
     <div class="alert-hero-body">
-        <span class="alert-hero-caption">{{ city }} · measured {{ record.date }}</span>
+        <span class="alert-hero-caption">{{ city }} · measured {{ record.date|shortdate if record else '—' }}</span>
         <h2>No active alert</h2>
         <p>None of the {{ monitored }} monitored thresholds is exceeded for this city right now.</p>
     </div>
 </section>
 {% endif %}
 
-<!-- one card per triggered alert -->
 {% if active %}
 <section class="alert-grid">
     {% for a in active %}
@@ -64,7 +48,6 @@
             </span>
             <span class="alert-sev">{{ a.severity_label }}</span>
         </header>
-
         <div class="alert-readout">
             <span class="alert-measured">{{ a.value }}<small>{{ a.unit }}</small></span>
             <span class="alert-vs">
@@ -72,33 +55,19 @@
                 <strong>+{{ a.margin }} {{ a.unit }} over</strong>
             </span>
         </div>
-
-        <div class="gauge">
-            <span class="gauge-zone" style="left: {{ a.danger_left }}%; width: {{ a.danger_width }}%;"></span>
-            <span class="gauge-fill" style="width: {{ a.fill }}%;"></span>
-            <span class="gauge-mark" style="left: {{ a.mark }}%;"></span>
-        </div>
-
         <p class="alert-message">{{ a.message }}</p>
         <p class="alert-advice">{{ a.advice }}</p>
-        <footer>{{ city }}, {{ governorate }} · reading of {{ record.date }}</footer>
     </article>
     {% endfor %}
 </section>
 {% endif %}
 
-<!-- threshold control panel -->
 <section class="panel">
     <div class="panel-head">
         <div>
             <h3>Threshold control</h3>
-            <p>{{ monitored }} rules monitored · {{ missing }} without data · limits apply to {{ city }}</p>
+            <p>{{ monitored }} rules monitored · limits apply to {{ city }}</p>
         </div>
-        <span class="panel-legend">
-            <span class="lg lg-alert">exceeded</span>
-            <span class="lg lg-ok">within range</span>
-            <span class="lg lg-na">no data</span>
-        </span>
     </div>
 
     <form class="rule-form" method="get" action="{{ url_for('alerts') }}">
@@ -119,20 +88,12 @@
 
             <span class="rule-limit">
                 <span class="rule-op">{{ r.op }}</span>
-                <input type="number" name="{{ r.id }}" value="{{ r.limit }}"
-                       step="{{ r.step }}" min="{{ r.min }}" max="{{ r.max }}">
+                <input type="number" name="{{ r.id }}" value="{{ r.limit }}" step="{{ r.step }}" min="{{ r.min }}" max="{{ r.max }}">
                 <span class="rule-unit">{{ r.unit }}</span>
             </span>
 
-            <span class="rule-meter">
-                <span class="rule-value">
-                    {% if r.value is not none %}{{ r.value }} {{ r.unit }}{% else %}not provided{% endif %}
-                </span>
-                <span class="gauge{% if r.status == 'no-data' %} is-empty{% endif %}">
-                    <span class="gauge-zone" style="left: {{ r.danger_left }}%; width: {{ r.danger_width }}%;"></span>
-                    <span class="gauge-fill" style="width: {{ r.fill }}%;"></span>
-                    <span class="gauge-mark" style="left: {{ r.mark }}%;"></span>
-                </span>
+            <span class="rule-value">
+                {% if r.value is not none %}{{ r.value }} {{ r.unit }}{% else %}not provided{% endif %}
             </span>
 
             <span class="rule-state">
@@ -146,42 +107,13 @@
 
         <div class="rule-actions">
             <button class="btn btn-primary" type="submit">Apply thresholds</button>
-            <button class="btn btn-ghost" type="submit" name="preset" value="strict">Strict profile</button>
-            <button class="btn btn-ghost" type="submit" name="preset" value="lenient">Lenient profile</button>
-            <button class="btn btn-ghost" type="submit" name="preset" value="default">Reset defaults</button>
+            <button class="btn btn-ghost" type="submit" name="preset" value="strict">Strict</button>
+            <button class="btn btn-ghost" type="submit" name="preset" value="lenient">Lenient</button>
+            <button class="btn btn-ghost" type="submit" name="preset" value="default">Reset</button>
         </div>
     </form>
 
-    <p class="panel-note">
-        A rule only fires when its value is present <em>and</em> crosses the limit.
-        Missing measurements are reported as “No data” and never raise an alert.
-    </p>
-</section>
-
-<!-- same engine applied to the coming days -->
-<section class="panel">
-    <div class="panel-head">
-        <div>
-            <h3>Forecast watch</h3>
-            <p>Next 7 days for {{ city }}, estimated values checked against the same limits.</p>
-        </div>
-    </div>
-
-    {% if watch %}
-    <div class="watch-strip">
-        {% for w in watch %}
-        <article class="watch-card is-{{ w.hits[0].severity }}">
-            <span class="watch-day">{{ w.dayOfWeek }}</span>
-            <span class="watch-date">{{ w.date }}</span>
-            {% for h in w.hits %}
-            <span class="watch-hit">{{ h.icon }} {{ h.label }} · {{ h.value }} {{ h.unit }}</span>
-            {% endfor %}
-        </article>
-        {% endfor %}
-    </div>
-    {% else %}
-    <p class="watch-clear">✓ No threshold is expected to be exceeded over the next 7 days for {{ city }}.</p>
-    {% endif %}
+    <p class="panel-note">A rule only fires when its value is present and crosses the limit. Missing measurements are reported as “No data” and never raise an alert.</p>
 </section>
 
 {% endblock %}

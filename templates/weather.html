@@ -43,25 +43,20 @@
     <table class="weather-table">
         <thead>
             <tr>
-                <th>Governorate</th>
-                <th>Date</th>
-                <th>Day</th>
-                <th>Season</th>
-                <th>Temp (°C)</th>
-                <th>Humidity (%)</th>
-                <th>Wind (km/h)</th>
+                <th>Governorate</th><th>Date</th><th>Day</th><th>Season</th>
+                <th>Temp (°C)</th><th>Humidity (%)</th><th>Wind (km/h)</th>
             </tr>
         </thead>
         <tbody>
             {% for r in page_rows %}
             <tr>
                 <td>{{ r.governorate }}</td>
-                <td>{{ r.date }}</td>
+                <td><time datetime="{{ r.date }}">{{ r.date|shortdate }}</time></td>
                 <td>{{ r.dayOfWeek }}</td>
                 <td><span class="badge badge-{{ r.season|lower }}">{{ r.season }}</span></td>
                 <td class="temp">{{ r.temperature_C }}°</td>
-                <td>{{ r.humidity_percent }}</td>
-                <td>{{ r.wind_kmh }}</td>
+                <td>{% if r.humidity_percent is not none %}{{ r.humidity_percent }}{% else %}—{% endif %}</td>
+                <td>{% if r.wind_kmh is not none %}{{ r.wind_kmh }}{% else %}—{% endif %}</td>
             </tr>
             {% else %}
             <tr><td class="empty" colspan="7">No records match your filters.</td></tr>
@@ -73,13 +68,9 @@
 {% if total_pages > 1 %}
 {% set sep = '&' if query_string else '' %}
 <div class="pagination">
-    {% if page > 1 %}
-    <a class="btn btn-ghost" href="?{{ query_string }}{{ sep }}page={{ page - 1 }}">← Prev</a>
-    {% endif %}
+    {% if page > 1 %}<a class="btn btn-ghost" href="?{{ query_string }}{{ sep }}page={{ page - 1 }}">← Prev</a>{% endif %}
     <span>Page {{ page }} of {{ total_pages }}</span>
-    {% if page < total_pages %}
-    <a class="btn btn-ghost" href="?{{ query_string }}{{ sep }}page={{ page + 1 }}">Next →</a>
-    {% endif %}
+    {% if page < total_pages %}<a class="btn btn-ghost" href="?{{ query_string }}{{ sep }}page={{ page + 1 }}">Next →</a>{% endif %}
 </div>
 {% endif %}
 
