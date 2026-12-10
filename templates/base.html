@@ -17,6 +17,10 @@
             <a href="{{ url_for('home') }}">Home</a>
             <a href="{{ url_for('current', governorate=loc_governorate, city=loc_city) }}">Current</a>
             <a href="{{ url_for('forecast', governorate=loc_governorate, city=loc_city) }}">Forecast</a>
+            <a href="{{ url_for('alerts', governorate=loc_governorate, city=loc_city) }}">
+                Alerts
+                {% if loc_alert_count %}<span class="nav-badge is-{{ loc_alert_top }}">{{ loc_alert_count }}</span>{% endif %}
+            </a>
             <a href="{{ url_for('weather', governorate=loc_governorate, city=loc_city) }}">History</a>
         </div>
     </nav>

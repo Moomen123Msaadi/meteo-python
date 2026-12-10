@@ -1,11 +1,11 @@
 {% set keep = keep|default({}) %}
-{% set f_season = keep.get('season', 'all') %}   {# filters carried to History #}
+{% set f_season = keep.get('season', 'all') %}
 {% set f_month = keep.get('month', 'all') %}
-{% set f_days = keep.get('days', 7) %}           {# horizon carried to Forecast #}
+{% set f_days = keep.get('days', 7) %}
 
 <section class="loc-bar">
 
-    <!-- current city, with its current conditions right inside the header -->
+    <!-- current city, with its current conditions inside the header -->
     <div class="loc-identity {% if loc_switched %}is-switched{% endif %}">
         <span class="loc-live">Live</span>
         <span class="loc-caption">Current location</span>
@@ -38,6 +38,29 @@
         </a>
         {% endif %}
     </div>
+
+    <!-- alert state of the selected city, refreshed with every request -->
+    {% if loc_alert_count %}
+    <a class="loc-alert-strip is-{{ loc_alert_top }}" href="{{ url_for('alerts', governorate=loc_governorate, city=loc_city, **keep) }}">
+        <span class="loc-alert-pulse"></span>
+        <span class="loc-alert-body">
+            <strong>{{ loc_alert_count }} active alert{{ 's' if loc_alert_count > 1 else '' }} for {{ loc_city }}</strong>
+            <span class="loc-alert-list">
+                {% for a in loc_alerts %}{{ a.icon }} {{ a.label }} {{ a.value }} {{ a.unit }}{% if not loop.last %} · {% endif %}{% endfor %}
+            </span>
+        </span>
+        <span class="loc-alert-go">View →</span>
+    </a>
+    {% else %}
+    <a class="loc-alert-strip is-clear" href="{{ url_for('alerts', governorate=loc_governorate, city=loc_city, **keep) }}">
+        <span class="loc-alert-check">✓</span>
+        <span class="loc-alert-body">
+            <strong>No active alert for {{ loc_city or "this view" }}</strong>
+            <span class="loc-alert-list">Every monitored threshold is within range.</span>
+        </span>
+        <span class="loc-alert-go">Details →</span>
+    </a>
+    {% endif %}
 
     <!-- one row: region, city, then Load cities -->
     <form class="loc-form" method="get" action="{{ url_for(request.endpoint) }}">
@@ -76,7 +99,6 @@
 
     <p class="loc-hint">Changing the region loads its cities and refreshes the weather below.</p>
 
-    <!-- one-click switch, no button needed -->
     <div class="loc-quick">
         <span class="loc-quick-label">Quick switch</span>
         <div class="loc-chips">
@@ -99,6 +121,8 @@
     <nav class="loc-tabs">
         <a class="loc-tab {% if request.endpoint == 'forecast' %}is-active{% endif %}"
            href="{{ url_for('forecast', governorate=loc_governorate, city=loc_city, days=f_days) }}">7-day forecast</a>
+        <a class="loc-tab {% if request.endpoint == 'alerts' %}is-active{% endif %}"
+           href="{{ url_for('alerts', governorate=loc_governorate, city=loc_city, **keep) }}">Alerts &amp; thresholds</a>
         <a class="loc-tab {% if request.endpoint == 'weather' %}is-active{% endif %}"
            href="{{ url_for('weather', governorate=loc_governorate, city=loc_city, season=f_season, month=f_month) }}">History</a>
         <a class="loc-tab loc-tab-picker" href="{{ url_for('locations', governorate=loc_governorate, city=loc_city) }}">Browse all cities</a>
